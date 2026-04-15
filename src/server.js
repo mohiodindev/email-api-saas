@@ -1,25 +1,32 @@
 const app = require('./app');
 const config = require('./config');
 const logger = require('./utils/logger');
+const { testConnection, closePool } = require('./config/database');
 
-const server = app.listen(config.port, config.host, () => {
+const server = app.listen(config.port, config.host, async () => {
   logger.info('Server started', {
     port: config.port,
     host: config.host,
     env: config.env,
     pid: process.pid,
   });
+
+  // Test database connection on startup
+  await testConnection();
 });
 
 // ─── Graceful Shutdown ──────────────────────────────────────────
 const gracefulShutdown = (signal) => {
   logger.info(`${signal} received. Starting graceful shutdown...`);
 
-  server.close((err) => {
+  server.close(async (err) => {
     if (err) {
       logger.error('Error during server close', { error: err.message });
       process.exit(1);
     }
+
+    // Close database pool
+    await closePool();
 
     logger.info('Server closed. Process terminating...');
     process.exit(0);
