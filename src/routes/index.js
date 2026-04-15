@@ -1,5 +1,6 @@
 const express = require('express');
 const authRoutes = require('./auth');
+const domainRoutes = require('./domains');
 
 const router = express.Router();
 
@@ -21,11 +22,11 @@ router.get('/health', (req, res) => {
 
 // ─── Route Modules ─────────────────────────────────────────────
 router.use('/auth', authRoutes);
+router.use('/domains', domainRoutes);
 
 /**
  * Route modules to be registered in subsequent phases:
  *
- * router.use('/domains', domainRoutes);   // Phase 4
  * router.use('/api-keys', apiKeyRoutes);  // Phase 5
  * router.use('/emails', emailRoutes);     // Phase 6
  * router.use('/analytics', analyticsRoutes); // Phase 7
