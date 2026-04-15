@@ -27,7 +27,7 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/domains', domainRoutes);
 router.use('/api-keys', apiKeyRoutes);
-router.use('/', emailRoutes);
 router.use('/', analyticsRoutes);
+router.use('/', emailRoutes);
 
 module.exports = router;
