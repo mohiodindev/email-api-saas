@@ -8,13 +8,13 @@ const apiKeyService = require('../services/apiKeyService');
 const { AppError } = require('./errorHandler');
 
 const authenticateApiKey = async (req, res, next) => {
-  const apiKey = req.headers['x-api-key'];
-
-  if (!apiKey) {
-    throw new AppError('API key is required. Provide it via the X-API-Key header.', 401, 'API_KEY_REQUIRED');
-  }
-
   try {
+    const apiKey = req.headers['x-api-key'];
+
+    if (!apiKey) {
+      return next(new AppError('API key is required. Provide it via the X-API-Key header.', 401, 'API_KEY_REQUIRED'));
+    }
+
     const apiKeyRecord = await apiKeyService.validateApiKey(apiKey);
 
     req.apiKey = {
