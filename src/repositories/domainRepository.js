@@ -34,7 +34,7 @@ const findAllByUserId = async (userId) => {
     `SELECT id, domain_name, verification_status, is_verified, verified_at,
             spf_status, dkim_status, dmarc_status, is_active, created_at, updated_at
      FROM domains
-     WHERE user_id = $1
+     WHERE user_id = $1 AND is_active = true
      ORDER BY created_at DESC`,
     [userId],
   );
@@ -54,7 +54,7 @@ const create = async ({ userId, domainName, verificationToken, spfRecord, dkimRe
 
 const countByUserId = async (userId) => {
   const result = await query(
-    'SELECT COUNT(*) as count FROM domains WHERE user_id = $1',
+    'SELECT COUNT(*) as count FROM domains WHERE user_id = $1 AND is_active = true',
     [userId],
   );
   return parseInt(result.rows[0].count, 10);
