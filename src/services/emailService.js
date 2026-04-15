@@ -22,7 +22,7 @@ const getTransporter = async () => {
     return transporter;
   }
 
-  if (config.smtp.host && config.smtp.host !== 'localhost') {
+  if (config.smtp.host) {
     transporter = nodemailer.createTransport({
       host: config.smtp.host,
       port: config.smtp.port,
@@ -32,6 +32,7 @@ const getTransporter = async () => {
         pass: config.smtp.auth.pass,
       } : undefined,
     });
+    logger.info('SMTP transporter created', { host: config.smtp.host, port: config.smtp.port });
   } else {
     // Development: use Nodemailer's built-in test SMTP (Ethereal)
     const testAccount = await nodemailer.createTestAccount();

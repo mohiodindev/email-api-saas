@@ -21,7 +21,7 @@ const config = {
   },
 
   smtp: {
-    host: process.env.SMTP_HOST || 'localhost',
+    host: process.env.SMTP_HOST || '',
     port: parseInt(process.env.SMTP_PORT, 10) || 25,
     secure: process.env.SMTP_SECURE === 'true',
     auth: {
