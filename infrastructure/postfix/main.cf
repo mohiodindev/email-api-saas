@@ -1,0 +1,113 @@
+# ============================================================
+# Postfix main.cf — Production Email API SaaS SMTP Server
+# ============================================================
+# IMPORTANT: Replace "yourdomain.com" and "mail.yourdomain.com"
+# with your actual domain before deploying to production.
+# ============================================================
+
+# --- General Settings ---
+smtpd_banner = $myhostname ESMTP
+biff = no
+append_dot_mydomain = no
+readme_directory = no
+compatibility_level = 3.6
+
+# --- Hostname & Domain ---
+myhostname = mail.yourdomain.com
+mydomain = yourdomain.com
+myorigin = $mydomain
+mydestination = $myhostname, localhost.$mydomain, localhost
+mynetworks = 127.0.0.0/8 [::ffff:127.0.0.0]/104 [::1]/128
+
+# --- Mailbox ---
+mailbox_size_limit = 0
+recipient_delimiter = +
+inet_interfaces = all
+inet_protocols = ipv4
+
+# --- TLS (Outbound — Opportunistic) ---
+smtp_tls_security_level = may
+smtp_tls_loglevel = 1
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+
+# --- TLS (Inbound — Let's Encrypt) ---
+# Production: install certbot and run:
+#   sudo certbot certonly --standalone -d mail.yourdomain.com
+# Then use:
+#   smtpd_tls_cert_file = /etc/letsencrypt/live/mail.yourdomain.com/fullchain.pem
+#   smtpd_tls_key_file = /etc/letsencrypt/live/mail.yourdomain.com/privkey.pem
+#
+# Development (self-signed):
+smtpd_tls_cert_file = /etc/ssl/postfix/smtp.crt
+smtpd_tls_key_file = /etc/ssl/postfix/smtp.key
+
+smtpd_tls_security_level = may
+smtpd_tls_auth_only = yes
+smtpd_tls_loglevel = 1
+smtpd_tls_received_header = yes
+smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
+smtpd_tls_session_cache_timeout = 3600s
+smtpd_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
+smtpd_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
+smtpd_tls_mandatory_ciphers = high
+tls_preempt_cipherlist = yes
+
+# --- SASL Authentication (via Dovecot) ---
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = private/auth
+smtpd_sasl_auth_enable = yes
+smtpd_sasl_security_options = noanonymous
+smtpd_sasl_local_domain = $myhostname
+broken_sasl_auth_clients = yes
+
+# --- Relay Restrictions (PREVENT OPEN RELAY) ---
+smtpd_relay_restrictions =
+    permit_mynetworks,
+    permit_sasl_authenticated,
+    reject_unauth_destination
+
+smtpd_recipient_restrictions =
+    permit_mynetworks,
+    permit_sasl_authenticated,
+    reject_unauth_destination,
+    reject_invalid_hostname,
+    reject_non_fqdn_hostname,
+    reject_non_fqdn_sender,
+    reject_non_fqdn_recipient,
+    reject_unknown_sender_domain,
+    reject_unknown_recipient_domain,
+    reject_rbl_client zen.spamhaus.org,
+    reject_rbl_client bl.spamcop.net
+
+smtpd_sender_restrictions =
+    permit_mynetworks,
+    permit_sasl_authenticated,
+    reject_non_fqdn_sender,
+    reject_unknown_sender_domain
+
+smtpd_helo_required = yes
+smtpd_helo_restrictions =
+    permit_mynetworks,
+    permit_sasl_authenticated,
+    reject_invalid_helo_hostname,
+    reject_non_fqdn_helo_hostname
+
+# --- OpenDKIM Integration ---
+milter_default_action = accept
+milter_protocol = 6
+smtpd_milters = inet:127.0.0.1:12301
+non_smtpd_milters = inet:127.0.0.1:12301
+
+# --- Message Size Limit (25MB) ---
+message_size_limit = 26214400
+
+# --- Queue Settings ---
+maximal_queue_lifetime = 5d
+bounce_queue_lifetime = 1d
+
+# --- Logging ---
+maillog_file = /var/log/mail.log
+
+# --- Alias Maps ---
+alias_maps = hash:/etc/aliases
+alias_database = hash:/etc/aliases
