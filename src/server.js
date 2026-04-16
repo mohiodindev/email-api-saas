@@ -2,6 +2,9 @@ const app = require('./app');
 const config = require('./config');
 const logger = require('./utils/logger');
 const { testConnection, closePool } = require('./config/database');
+const { createEmailWorker } = require('./workers/email.worker');
+
+let emailWorker = null;
 
 const server = app.listen(config.port, config.host, async () => {
   logger.info('Server started', {
@@ -13,6 +16,9 @@ const server = app.listen(config.port, config.host, async () => {
 
   // Test database connection on startup
   await testConnection();
+
+  // Start email queue worker
+  emailWorker = createEmailWorker();
 });
 
 // ─── Graceful Shutdown ──────────────────────────────────────────
@@ -23,6 +29,12 @@ const gracefulShutdown = (signal) => {
     if (err) {
       logger.error('Error during server close', { error: err.message });
       process.exit(1);
+    }
+
+    // Close email worker
+    if (emailWorker) {
+      await emailWorker.close();
+      logger.info('Email worker closed');
     }
 
     // Close database pool

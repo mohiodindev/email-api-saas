@@ -1,58 +1,18 @@
 /**
  * Email Service
  * Business logic for email sending pipeline
- * Handles rate limiting, plan limit checks, SMTP sending, and logging
+ * Handles rate limiting, plan limit checks, queuing via BullMQ, and logging
  */
 
-const nodemailer = require('nodemailer');
-const config = require('../config');
 const emailLogRepository = require('../repositories/emailLogRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
+const { addEmailJob } = require('../queues/emailQueue');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 
 /**
- * Create SMTP transporter
- * In development, uses a test account if no SMTP configured
- */
-let transporter = null;
-
-const getTransporter = async () => {
-  if (transporter) {
-    return transporter;
-  }
-
-  if (config.smtp.host) {
-    transporter = nodemailer.createTransport({
-      host: config.smtp.host,
-      port: config.smtp.port,
-      secure: config.smtp.secure,
-      auth: config.smtp.auth.user ? {
-        user: config.smtp.auth.user,
-        pass: config.smtp.auth.pass,
-      } : undefined,
-    });
-    logger.info('SMTP transporter created', { host: config.smtp.host, port: config.smtp.port });
-  } else {
-    // Development: use Nodemailer's built-in test SMTP (Ethereal)
-    const testAccount = await nodemailer.createTestAccount();
-    transporter = nodemailer.createTransport({
-      host: 'smtp.ethereal.email',
-      port: 587,
-      secure: false,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass,
-      },
-    });
-    logger.info('Using Ethereal test SMTP', { user: testAccount.user });
-  }
-
-  return transporter;
-};
-
-/**
- * Send an email via the API
+ * Queue an email for sending via BullMQ
+ * Validates plan limits, creates log entry, and pushes job to Redis queue
  */
 const sendEmail = async ({ userId, domainId, domainName, apiKeyId, from, to, subject, text, html }) => {
   // Check plan limits
@@ -101,7 +61,7 @@ const sendEmail = async ({ userId, domainId, domainName, apiKeyId, from, to, sub
     );
   }
 
-  // Create email log entry (queued)
+  // Create email log entry with status = queued
   const emailLog = await emailLogRepository.create({
     userId,
     domainId,
@@ -113,53 +73,20 @@ const sendEmail = async ({ userId, domainId, domainName, apiKeyId, from, to, sub
 
   logger.info('Email queued', { emailLogId: emailLog.id, from, to: recipients, subject });
 
-  // Send via SMTP
-  try {
-    const smtp = await getTransporter();
+  // Push job into Redis queue (worker will handle SMTP sending + suppression check)
+  const job = await addEmailJob({
+    emailLogId: emailLog.id,
+    from,
+    to: recipients,
+    subject,
+    text: text || null,
+    html: html || null,
+  });
 
-    const mailOptions = {
-      from,
-      to: recipients.join(', '),
-      subject,
-      text: text || undefined,
-      html: html || undefined,
-    };
-
-    const info = await smtp.sendMail(mailOptions);
-
-    // Update log to sent
-    const updated = await emailLogRepository.updateStatus(emailLog.id, {
-      status: 'sent',
-      smtpResponse: info.response || null,
-      messageId: info.messageId || null,
-    });
-
-    logger.info('Email sent', {
-      emailLogId: emailLog.id,
-      messageId: info.messageId,
-      previewUrl: nodemailer.getTestMessageUrl(info) || null,
-    });
-
-    return {
-      emailLog: updated,
-      messageId: info.messageId,
-      previewUrl: nodemailer.getTestMessageUrl(info) || null,
-    };
-  } catch (err) {
-    // Update log to failed
-    await emailLogRepository.updateStatus(emailLog.id, {
-      status: 'failed',
-      errorMessage: err.message,
-    });
-
-    logger.error('Email sending failed', { emailLogId: emailLog.id, error: err.message });
-
-    throw new AppError(
-      'Failed to send email. Please try again later.',
-      502,
-      'EMAIL_SEND_FAILED',
-    );
-  }
+  return {
+    emailLog,
+    jobId: job.id,
+  };
 };
 
 /**

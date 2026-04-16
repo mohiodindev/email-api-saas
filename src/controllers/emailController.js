@@ -23,21 +23,14 @@ const sendEmail = async (req, res, next) => {
       html,
     });
 
-    const response = {
-      message: 'Email sent successfully.',
+    return created(res, {
+      message: 'Email queued for delivery.',
       emailLog: {
         id: result.emailLog.id,
         status: result.emailLog.status,
-        messageId: result.messageId,
       },
-    };
-
-    // Include preview URL in development mode (Ethereal)
-    if (result.previewUrl) {
-      response.previewUrl = result.previewUrl;
-    }
-
-    return created(res, response);
+      jobId: result.jobId,
+    });
   } catch (err) {
     next(err);
   }
