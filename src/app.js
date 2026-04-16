@@ -8,6 +8,7 @@ const hpp = require('hpp');
 
 const config = require('./config');
 const routes = require('./routes');
+const requestId = require('./middleware/requestId');
 const { errorHandler } = require('./middleware/errorHandler');
 const notFound = require('./middleware/notFound');
 
@@ -15,7 +16,12 @@ const app = express();
 
 // ─── Security Middleware ────────────────────────────────────────
 app.use(helmet());
-app.use(cors({ origin: config.cors.origin }));
+app.use(requestId);
+// In production, CORS must be explicitly configured (no wildcard)
+const corsOrigin = config.env === 'production' && config.cors.origin === '*'
+  ? false // Block all cross-origin requests if wildcard in production
+  : config.cors.origin;
+app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(hpp());
 
 // ─── Global Rate Limiter ────────────────────────────────────────
