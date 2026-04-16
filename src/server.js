@@ -5,6 +5,7 @@ const { testConnection, closePool } = require('./config/database');
 const { createEmailWorker } = require('./workers/email.worker');
 const rateLimiter = require('./services/rateLimiter.service');
 const quotaService = require('./services/quota.service');
+const { closeRateLimiter } = require('./middleware/rateLimiter');
 const { validateProductionConfig } = require('./config/startup');
 
 let emailWorker = null;
@@ -52,6 +53,7 @@ const gracefulShutdown = (signal) => {
     // Close Redis connections
     await rateLimiter.close();
     await quotaService.close();
+    await closeRateLimiter();
 
     // Close database pool
     await closePool();
