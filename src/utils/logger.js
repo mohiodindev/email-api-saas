@@ -1,6 +1,7 @@
 /**
- * Simple structured logger
- * Can be replaced with winston/pino in production
+ * Production-grade structured JSON logger
+ * Supports log levels, request ID correlation, and process metadata.
+ * Output is newline-delimited JSON (ndjson) — compatible with log aggregators.
  */
 
 const config = require('../config');
@@ -13,14 +14,30 @@ const LOG_LEVELS = {
 };
 
 const currentLevel = LOG_LEVELS[config.log.level] || LOG_LEVELS.info;
+const serviceName = 'email-api-saas';
+const pid = process.pid;
 
 const formatMessage = (level, message, meta = {}) => {
-  return JSON.stringify({
+  const entry = {
     timestamp: new Date().toISOString(),
     level,
+    service: serviceName,
+    pid,
     message,
-    ...meta,
-  });
+  };
+
+  // Include request ID if available (set by requestId middleware)
+  if (meta.requestId) {
+    entry.requestId = meta.requestId;
+    delete meta.requestId;
+  }
+
+  // Spread remaining meta fields
+  if (Object.keys(meta).length > 0) {
+    Object.assign(entry, meta);
+  }
+
+  return JSON.stringify(entry);
 };
 
 const logger = {

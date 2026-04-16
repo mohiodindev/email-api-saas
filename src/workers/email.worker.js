@@ -1,0 +1,271 @@
+/**
+ * Email Worker
+ * BullMQ worker that processes email jobs from the queue
+ * Handles: per-user rate limiting, DKIM signing, SMTP sending,
+ *          suppression checks, retries, status updates
+ */
+
+const { Worker } = require('bullmq');
+const nodemailer = require('nodemailer');
+const { redisConnection } = require('../config/redis');
+const config = require('../config');
+const emailLogRepository = require('../repositories/emailLogRepository');
+const suppressionRepository = require('../repositories/suppressionRepository');
+const rateLimiter = require('../services/rateLimiter.service');
+const dkimService = require('../services/dkim.service');
+const logger = require('../utils/logger');
+const { EMAIL_QUEUE_NAME } = require('../queues/emailQueue');
+
+// SMTP timeout configuration (milliseconds)
+const SMTP_CONNECTION_TIMEOUT = 30000; // 30s to establish connection
+const SMTP_SOCKET_TIMEOUT = 60000;     // 60s for socket inactivity
+const SMTP_GREETING_TIMEOUT = 30000;   // 30s for initial SMTP greeting
+
+/**
+ * Create SMTP transporter with timeout safety (shared across jobs)
+ */
+let transporter = null;
+
+const getTransporter = async () => {
+  if (transporter) {
+    return transporter;
+  }
+
+  if (config.smtp.host) {
+    transporter = nodemailer.createTransport({
+      host: config.smtp.host,
+      port: config.smtp.port,
+      secure: config.smtp.secure,
+      auth: config.smtp.auth.user ? {
+        user: config.smtp.auth.user,
+        pass: config.smtp.auth.pass,
+      } : undefined,
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT,
+      socketTimeout: SMTP_SOCKET_TIMEOUT,
+      greetingTimeout: SMTP_GREETING_TIMEOUT,
+      pool: true,
+      maxConnections: 5,
+      maxMessages: 100,
+    });
+    logger.info('Worker SMTP transporter created', {
+      host: config.smtp.host,
+      port: config.smtp.port,
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT,
+      socketTimeout: SMTP_SOCKET_TIMEOUT,
+    });
+  } else {
+    const testAccount = await nodemailer.createTestAccount();
+    transporter = nodemailer.createTransport({
+      host: 'smtp.ethereal.email',
+      port: 587,
+      secure: false,
+      auth: {
+        user: testAccount.user,
+        pass: testAccount.pass,
+      },
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT,
+      socketTimeout: SMTP_SOCKET_TIMEOUT,
+      greetingTimeout: SMTP_GREETING_TIMEOUT,
+    });
+    logger.info('Worker using Ethereal test SMTP', { user: testAccount.user });
+  }
+
+  return transporter;
+};
+
+/**
+ * Process a single email job
+ */
+const processEmailJob = async (job) => {
+  const { emailLogId, userId, ratePerSecond, domainId, from, to, subject, text, html } = job.data;
+
+  logger.info('Processing email job', {
+    jobId: job.id,
+    emailLogId,
+    from,
+    to,
+    attempt: job.attemptsMade + 1,
+  });
+
+  // --- Per-user rate limiting (token bucket) ---
+  if (userId && ratePerSecond) {
+    const rateResult = await rateLimiter.acquireToken(userId, ratePerSecond);
+
+    if (!rateResult.allowed) {
+      // Delay the job and retry instead of failing
+      const delayMs = rateResult.retryAfterMs || 1000;
+      logger.info('Rate limited — delaying job', {
+        jobId: job.id,
+        emailLogId,
+        userId,
+        delayMs,
+      });
+      await job.moveToDelayed(Date.now() + delayMs, job.token);
+      // Throw a special error that BullMQ recognizes as a delay (not a failure)
+      const err = new Error('Rate limited — job delayed');
+      err.name = 'DelayedError';
+      throw err;
+    }
+  }
+
+  // --- Suppression Check ---
+  const recipients = Array.isArray(to) ? to : [to];
+  const suppressedEntries = await suppressionRepository.findSuppressed(recipients);
+
+  if (suppressedEntries.length > 0) {
+    const suppressedEmails = suppressedEntries.map((e) => e.email);
+    logger.warn('Recipients found in suppression list', {
+      emailLogId,
+      suppressedEmails,
+      reasons: suppressedEntries.map((e) => e.reason),
+    });
+
+    // Mark as blocked
+    await emailLogRepository.updateStatus(emailLogId, {
+      status: 'failed',
+      errorMessage: `Blocked: recipient(s) suppressed — ${suppressedEmails.join(', ')}`,
+    });
+
+    // Return without throwing so BullMQ doesn't retry
+    return { status: 'blocked', suppressedEmails };
+  }
+
+  // --- Load DKIM signing config for this domain ---
+  let dkimConfig;
+  if (domainId) {
+    dkimConfig = await dkimService.buildNodemailerDkim(domainId);
+    if (dkimConfig) {
+      logger.debug('DKIM signing enabled', {
+        emailLogId,
+        domainName: dkimConfig.domainName,
+        selector: dkimConfig.keySelector,
+      });
+    } else {
+      logger.warn('DKIM signing not available for domain', { emailLogId, domainId });
+    }
+  }
+
+  // --- Send via SMTP ---
+  const smtp = await getTransporter();
+
+  const mailOptions = {
+    from,
+    to: recipients.join(', '),
+    subject,
+    text: text || undefined,
+    html: html || undefined,
+    headers: {},
+  };
+
+  // RFC 8058 List-Unsubscribe headers for deliverability
+  if (config.unsubscribe && config.unsubscribe.baseUrl) {
+    const unsubUrl = `${config.unsubscribe.baseUrl}/api/v1/unsubscribe/${emailLogId}`;
+    mailOptions.headers['List-Unsubscribe'] = `<${unsubUrl}>`;
+    mailOptions.headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+  }
+
+  // Apply DKIM signing if available
+  if (dkimConfig) {
+    mailOptions.dkim = dkimConfig;
+  }
+
+  const info = await smtp.sendMail(mailOptions);
+
+  // Update log to sent
+  const updated = await emailLogRepository.updateStatus(emailLogId, {
+    status: 'sent',
+    smtpResponse: info.response || null,
+    messageId: info.messageId || null,
+  });
+
+  logger.info('Email sent by worker', {
+    jobId: job.id,
+    emailLogId,
+    messageId: info.messageId,
+    dkimSigned: !!dkimConfig,
+    attempt: job.attemptsMade + 1,
+  });
+
+  return {
+    status: 'sent',
+    messageId: info.messageId,
+    emailLogId: updated.id,
+    dkimSigned: !!dkimConfig,
+  };
+};
+
+/**
+ * Create and start the email worker
+ */
+const createEmailWorker = () => {
+  const concurrency = parseInt(process.env.WORKER_CONCURRENCY, 10) || 5;
+
+  const worker = new Worker(EMAIL_QUEUE_NAME, processEmailJob, {
+    connection: redisConnection,
+    concurrency,
+    limiter: {
+      max: parseInt(process.env.WORKER_RATE_MAX, 10) || 10,
+      duration: parseInt(process.env.WORKER_RATE_DURATION, 10) || 1000,
+    },
+  });
+
+  worker.on('completed', (job, result) => {
+    logger.info('Email job completed', {
+      jobId: job.id,
+      emailLogId: job.data.emailLogId,
+      status: result.status,
+    });
+  });
+
+  worker.on('failed', async (job, err) => {
+    // Don't log rate-limit delays as failures
+    if (err.name === 'DelayedError') {
+      return;
+    }
+
+    logger.error('Email job failed', {
+      jobId: job?.id,
+      emailLogId: job?.data?.emailLogId,
+      error: err.message,
+      attempt: job?.attemptsMade,
+      maxAttempts: job?.opts?.attempts,
+    });
+
+    // If all retries exhausted, mark as permanently failed
+    if (job && job.attemptsMade >= (job.opts?.attempts || 8)) {
+      try {
+        await emailLogRepository.updateStatus(job.data.emailLogId, {
+          status: 'failed',
+          errorMessage: `All ${job.attemptsMade} retries exhausted: ${err.message}`,
+        });
+        logger.error('Email permanently failed after all retries', {
+          emailLogId: job.data.emailLogId,
+          attempts: job.attemptsMade,
+        });
+      } catch (updateErr) {
+        logger.error('Failed to update email log after retries exhausted', {
+          emailLogId: job.data.emailLogId,
+          error: updateErr.message,
+        });
+      }
+    }
+  });
+
+  worker.on('error', (err) => {
+    logger.error('Email worker error', { error: err.message });
+  });
+
+  logger.info('Email worker started', {
+    concurrency,
+    queue: EMAIL_QUEUE_NAME,
+    smtpTimeouts: {
+      connection: SMTP_CONNECTION_TIMEOUT,
+      socket: SMTP_SOCKET_TIMEOUT,
+      greeting: SMTP_GREETING_TIMEOUT,
+    },
+  });
+
+  return worker;
+};
+
+module.exports = { createEmailWorker, processEmailJob };

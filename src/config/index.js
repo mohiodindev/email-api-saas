@@ -21,7 +21,7 @@ const config = {
   },
 
   smtp: {
-    host: process.env.SMTP_HOST || 'localhost',
+    host: process.env.SMTP_HOST || '',
     port: parseInt(process.env.SMTP_PORT, 10) || 25,
     secure: process.env.SMTP_SECURE === 'true',
     auth: {
@@ -31,14 +31,30 @@ const config = {
   },
 
   jwt: {
-    secret: process.env.JWT_SECRET || 'change-me-in-production',
+    accessSecret: process.env.ACCESS_TOKEN_SECRET || 'change-me-access-in-production',
+    refreshSecret: process.env.REFRESH_TOKEN_SECRET || 'change-me-refresh-in-production',
     expiresIn: process.env.JWT_EXPIRES_IN || '24h',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+  },
+
+  unsubscribe: {
+    baseUrl: process.env.APP_BASE_URL || 'http://localhost:3000',
+    secret: process.env.UNSUBSCRIBE_SECRET || 'change-me-unsubscribe-secret',
+  },
+
+  dkim: {
+    encryptionKey: process.env.DKIM_ENCRYPTION_KEY || '',
   },
 
   rateLimit: {
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS, 10) || 15 * 60 * 1000,
     max: parseInt(process.env.RATE_LIMIT_MAX, 10) || 100,
+  },
+
+  redis: {
+    host: process.env.REDIS_HOST || 'localhost',
+    port: parseInt(process.env.REDIS_PORT, 10) || 6379,
+    password: process.env.REDIS_PASSWORD || undefined,
   },
 
   cors: {
