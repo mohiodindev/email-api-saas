@@ -8,6 +8,7 @@
 const { Router } = require('express');
 const emailController = require('../controllers/emailController');
 const { authenticateApiKey } = require('../middleware/apiKeyAuth');
+const { rateLimitPerSecond } = require('../middleware/rateLimiter');
 const { validateSendEmail, validateListLogs, validateLogId } = require('../validators/emailValidator');
 
 const router = Router();
@@ -15,8 +16,8 @@ const router = Router();
 // All routes require API key authentication
 router.use(authenticateApiKey);
 
-// Send email
-router.post('/send-email', validateSendEmail, emailController.sendEmail);
+// Send email — rate limit enforced BEFORE validation and queueing
+router.post('/send-email', rateLimitPerSecond, validateSendEmail, emailController.sendEmail);
 
 // Email logs
 router.get('/emails', validateListLogs, emailController.listEmailLogs);

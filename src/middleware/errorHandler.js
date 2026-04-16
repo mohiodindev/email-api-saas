@@ -6,10 +6,11 @@
 const config = require('../config');
 
 class AppError extends Error {
-  constructor(message, statusCode, errorCode) {
+  constructor(message, statusCode, errorCode, data) {
     super(message);
     this.statusCode = statusCode;
     this.errorCode = errorCode;
+    this.data = data || null;
     this.isOperational = true;
     Error.captureStackTrace(this, this.constructor);
   }
@@ -26,6 +27,11 @@ const errorHandler = (err, req, res, _next) => {
       message: err.isOperational ? err.message : 'An unexpected error occurred',
     },
   };
+
+  // Merge extra data into error response (e.g. retry_after for rate limiting)
+  if (err.data && typeof err.data === 'object') {
+    Object.assign(response.error, err.data);
+  }
 
   if (config.env === 'development') {
     response.error.stack = err.stack;

@@ -8,6 +8,7 @@ const userRepository = require('../repositories/userRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
 const config = require('../config');
 const { generateTokenPair, verifyToken } = require('../utils/jwt');
+const config = require('../config');
 const { generateToken, hashToken } = require('../utils/crypto');
 const tokenBlacklist = require('./tokenBlacklist.service');
 const { AppError } = require('../middleware/errorHandler');
