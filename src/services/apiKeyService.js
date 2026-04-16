@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const apiKeyRepository = require('../repositories/apiKeyRepository');
 const domainRepository = require('../repositories/domainRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
+const cache = require('./cache.service');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 
@@ -130,6 +131,11 @@ const revokeApiKey = async (userId, keyId) => {
 
   const revoked = await apiKeyRepository.revoke(keyId, userId);
 
+  // Invalidate cache for this key
+  if (apiKey.key_hash) {
+    await cache.invalidateApiKeyCache(apiKey.key_hash);
+  }
+
   logger.info('API key revoked', { userId, keyId, keyPrefix: apiKey.key_prefix });
 
   return revoked;
@@ -150,7 +156,15 @@ const validateApiKey = async (rawKey) => {
   }
 
   const keyHash = crypto.createHash('sha256').update(rawKey).digest('hex');
-  const apiKeyRecord = await apiKeyRepository.findByKeyHash(keyHash);
+
+  // Check cache first
+  let apiKeyRecord = await cache.getApiKeyCache(keyHash);
+  if (!apiKeyRecord) {
+    apiKeyRecord = await apiKeyRepository.findByKeyHash(keyHash);
+    if (apiKeyRecord) {
+      await cache.setApiKeyCache(keyHash, apiKeyRecord);
+    }
+  }
 
   if (!apiKeyRecord) {
     throw new AppError('Invalid API key.', 401, 'INVALID_API_KEY');

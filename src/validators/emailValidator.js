@@ -4,11 +4,7 @@
  */
 
 const { AppError } = require('../middleware/errorHandler');
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// UUID v4 format
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const { EMAIL_REGEX, UUID_REGEX, isSafeForSmtpHeader } = require('./common');
 
 const VALID_STATUSES = ['queued', 'sent', 'delivered', 'bounced', 'failed'];
 
@@ -41,6 +37,14 @@ const validateSendEmail = (req, res, next) => {
     });
   } else {
     errors.push({ field: 'to', message: '"to" must be a string or array of email addresses.' });
+  }
+
+  // SMTP header injection prevention
+  const headerFields = { from, subject };
+  for (const [field, value] of Object.entries(headerFields)) {
+    if (value && typeof value === 'string' && !isSafeForSmtpHeader(value)) {
+      errors.push({ field, message: `"${field}" contains invalid characters (CR/LF not allowed).` });
+    }
   }
 
   // Validate subject

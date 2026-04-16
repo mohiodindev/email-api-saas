@@ -4,24 +4,15 @@ const domainRoutes = require('./domains');
 const apiKeyRoutes = require('./apiKeys');
 const emailRoutes = require('./emails');
 const analyticsRoutes = require('./analytics');
+const { checkHealth } = require('../controllers/healthController');
 
 const router = express.Router();
 
 /**
- * Health check endpoint
+ * Health check endpoint with dependency checks (DB, Redis)
  * GET /api/v1/health
  */
-router.get('/health', (req, res) => {
-  res.status(200).json({
-    success: true,
-    data: {
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-      version: process.env.npm_package_version || '1.0.0',
-    },
-  });
-});
+router.get('/health', checkHealth);
 
 // ─── Route Modules ─────────────────────────────────────────────
 router.use('/auth', authRoutes);

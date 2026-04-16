@@ -5,6 +5,7 @@
 
 const analyticsRepository = require('../repositories/analyticsRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
+const suppressionRepository = require('../repositories/suppressionRepository');
 const quotaService = require('./quota.service');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
@@ -171,6 +172,23 @@ const processWebhook = async ({ messageId, status, smtpResponse, errorMessage })
     status,
     emailLogId: updated.id,
   });
+
+  // M1: Auto-add bounced recipients to suppression list
+  if (status === 'bounced' && updated.to_email) {
+    const recipients = updated.to_email.split(',').map((e) => e.trim()).filter(Boolean);
+    for (const email of recipients) {
+      try {
+        await suppressionRepository.add({
+          email,
+          reason: 'bounce',
+          source: `webhook:${messageId}`,
+        });
+        logger.info('Bounced recipient added to suppression list', { email, messageId });
+      } catch (err) {
+        logger.error('Failed to add bounced recipient to suppression', { email, error: err.message });
+      }
+    }
+  }
 
   return updated;
 };
