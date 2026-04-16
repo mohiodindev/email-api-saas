@@ -10,7 +10,7 @@ const config = require('../config');
  * Generate access token
  */
 const generateAccessToken = (payload) => {
-  return jwt.sign(payload, config.jwt.secret, {
+  return jwt.sign(payload, config.jwt.accessSecret, {
     expiresIn: config.jwt.expiresIn,
   });
 };
@@ -19,7 +19,7 @@ const generateAccessToken = (payload) => {
  * Generate refresh token
  */
 const generateRefreshToken = (payload) => {
-  return jwt.sign(payload, config.jwt.secret, {
+  return jwt.sign(payload, config.jwt.refreshSecret, {
     expiresIn: config.jwt.refreshExpiresIn,
   });
 };
@@ -42,8 +42,8 @@ const generateTokenPair = (user) => {
 /**
  * Verify a token
  */
-const verifyToken = (token) => {
-  return jwt.verify(token, config.jwt.secret);
+const verifyToken = (token, secret) => {
+  return jwt.verify(token, secret || config.jwt.accessSecret);
 };
 
 module.exports = {

@@ -7,6 +7,7 @@ const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/userRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
 const { generateTokenPair, verifyToken } = require('../utils/jwt');
+const config = require('../config');
 const { generateToken, hashToken } = require('../utils/crypto');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
@@ -153,7 +154,7 @@ const resetPassword = async (token, newPassword) => {
 const refreshToken = async (token) => {
   let decoded;
   try {
-    decoded = verifyToken(token);
+    decoded = verifyToken(token, config.jwt.refreshSecret);
   } catch (err) {
     if (err.name === 'TokenExpiredError') {
       throw new AppError('Refresh token has expired. Please login again.', 401, 'REFRESH_TOKEN_EXPIRED');
