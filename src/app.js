@@ -8,9 +8,10 @@ const hpp = require('hpp');
 
 const config = require('./config');
 const routes = require('./routes');
-const requestId = require('./middleware/requestId');
-const { errorHandler } = require('./middleware/errorHandler');
-const notFound = require('./middleware/notFound');
+const setupSwagger = require("./swagger");
+const requestId = require("./middleware/requestId");
+const { errorHandler } = require("./middleware/errorHandler");
+const notFound = require("./middleware/notFound");
 
 const app = express();
 
@@ -18,9 +19,10 @@ const app = express();
 app.use(helmet());
 app.use(requestId);
 // In production, CORS must be explicitly configured (no wildcard)
-const corsOrigin = config.env === 'production' && config.cors.origin === '*'
-  ? false // Block all cross-origin requests if wildcard in production
-  : config.cors.origin;
+const corsOrigin =
+  config.env === "production" && config.cors.origin === "*"
+    ? false // Block all cross-origin requests if wildcard in production
+    : config.cors.origin;
 app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(hpp());
 
@@ -33,29 +35,33 @@ const globalLimiter = rateLimit({
   message: {
     success: false,
     error: {
-      code: 'RATE_LIMIT_EXCEEDED',
-      message: 'Too many requests, please try again later.',
+      code: "RATE_LIMIT_EXCEEDED",
+      message: "Too many requests, please try again later.",
     },
   },
 });
 app.use(globalLimiter);
 
 // ─── Body Parsing ───────────────────────────────────────────────
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 
 // ─── Compression ────────────────────────────────────────────────
 app.use(compression());
 
 // ─── Request Logging ────────────────────────────────────────────
-if (config.env !== 'test') {
-  app.use(morgan(config.env === 'development' ? 'dev' : 'combined'));
+if (config.env !== "test") {
+  app.use(morgan(config.env === "development" ? "dev" : "combined"));
 }
 
 // ─── Trust Proxy (for rate limiting behind reverse proxy) ───────
-app.set('trust proxy', 1);
+app.set("trust proxy", 1);
 
 // ─── API Routes ─────────────────────────────────────────────────
+
+// Register Swagger UI at /api-docs
+setupSwagger(app);
+
 app.use('/api/v1', routes);
 
 // ─── Root Endpoint ──────────────────────────────────────────────

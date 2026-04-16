@@ -1,7 +1,3 @@
-/**
- * Standardized API response helpers
- * Ensures consistent response format across all endpoints
- */
 
 const success = (res, data, statusCode = 200, meta = null) => {
   const response = {

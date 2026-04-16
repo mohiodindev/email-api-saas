@@ -31,3 +31,10 @@ build/
 # Temp
 tmp/
 temp/
+
+# Misc
+seed.js
+
+#md
+
+*.md

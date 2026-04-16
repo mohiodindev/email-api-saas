@@ -2,18 +2,21 @@ const dotenv = require('dotenv');
 const path = require('path');
 
 dotenv.config({ path: path.join(__dirname, '../../.env') });
+console.log(
+  `Loaded environment variables from ${path.join(__dirname, "../../.env")}`,
+);
 
 const config = {
-  env: process.env.NODE_ENV || 'development',
+  env: process.env.NODE_ENV || "development",
   port: parseInt(process.env.PORT, 10) || 3000,
-  host: process.env.HOST || '0.0.0.0',
+  host: process.env.HOST || "0.0.0.0",
 
   db: {
-    host: process.env.DB_HOST || 'localhost',
+    host: process.env.DB_HOST || "localhost",
     port: parseInt(process.env.DB_PORT, 10) || 5432,
-    name: process.env.DB_NAME || 'email_api_saas',
-    user: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || '',
+    name: process.env.DB_NAME || "email_api_saas",
+    user: process.env.DB_USER || "postgres",
+    password: process.env.DB_PASSWORD || "root",
     pool: {
       min: parseInt(process.env.DB_POOL_MIN, 10) || 2,
       max: parseInt(process.env.DB_POOL_MAX, 10) || 10,
@@ -21,29 +24,31 @@ const config = {
   },
 
   smtp: {
-    host: process.env.SMTP_HOST || '',
+    host: process.env.SMTP_HOST || "",
     port: parseInt(process.env.SMTP_PORT, 10) || 25,
-    secure: process.env.SMTP_SECURE === 'true',
+    secure: process.env.SMTP_SECURE === "true",
     auth: {
-      user: process.env.SMTP_USER || '',
-      pass: process.env.SMTP_PASS || '',
+      user: process.env.SMTP_USER || "",
+      pass: process.env.SMTP_PASS || "",
     },
   },
 
   jwt: {
-    accessSecret: process.env.ACCESS_TOKEN_SECRET || 'change-me-access-in-production',
-    refreshSecret: process.env.REFRESH_TOKEN_SECRET || 'change-me-refresh-in-production',
-    expiresIn: process.env.JWT_EXPIRES_IN || '24h',
-    refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+    accessSecret:
+      process.env.ACCESS_TOKEN_SECRET || "change-me-access-in-production",
+    refreshSecret:
+      process.env.REFRESH_TOKEN_SECRET || "change-me-refresh-in-production",
+    expiresIn: process.env.JWT_EXPIRES_IN || "24h",
+    refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
   },
 
   unsubscribe: {
-    baseUrl: process.env.APP_BASE_URL || 'http://localhost:3000',
-    secret: process.env.UNSUBSCRIBE_SECRET || 'change-me-unsubscribe-secret',
+    baseUrl: process.env.APP_BASE_URL || "http://localhost:3000",
+    secret: process.env.UNSUBSCRIBE_SECRET || "change-me-unsubscribe-secret",
   },
 
   dkim: {
-    encryptionKey: process.env.DKIM_ENCRYPTION_KEY || '',
+    encryptionKey: process.env.DKIM_ENCRYPTION_KEY || "",
   },
 
   rateLimit: {
@@ -52,17 +57,17 @@ const config = {
   },
 
   redis: {
-    host: process.env.REDIS_HOST || 'localhost',
+    host: process.env.REDIS_HOST || "localhost",
     port: parseInt(process.env.REDIS_PORT, 10) || 6379,
     password: process.env.REDIS_PASSWORD || undefined,
   },
 
   cors: {
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: process.env.CORS_ORIGIN || "*",
   },
 
   log: {
-    level: process.env.LOG_LEVEL || 'info',
+    level: process.env.LOG_LEVEL || "info",
   },
 };
 
