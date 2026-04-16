@@ -3,8 +3,14 @@ const config = require('./config');
 const logger = require('./utils/logger');
 const { testConnection, closePool } = require('./config/database');
 const { createEmailWorker } = require('./workers/email.worker');
+const rateLimiter = require('./services/rateLimiter.service');
+const quotaService = require('./services/quota.service');
+const { validateProductionConfig } = require('./config/startup');
 
 let emailWorker = null;
+
+// ─── Production Safety Checks ───────────────────────────────────
+validateProductionConfig();
 
 const server = app.listen(config.port, config.host, async () => {
   logger.info('Server started', {
@@ -17,8 +23,14 @@ const server = app.listen(config.port, config.host, async () => {
   // Test database connection on startup
   await testConnection();
 
-  // Start email queue worker
-  emailWorker = createEmailWorker();
+  // Start email worker in-process unless WORKER_STANDALONE=true
+  // In production, prefer running `node src/worker.js` as a separate process
+  if (process.env.WORKER_STANDALONE !== 'true') {
+    emailWorker = createEmailWorker();
+    logger.info('Email worker started in-process (set WORKER_STANDALONE=true for isolation)');
+  } else {
+    logger.info('Worker standalone mode — worker not started in API process');
+  }
 });
 
 // ─── Graceful Shutdown ──────────────────────────────────────────
@@ -31,11 +43,15 @@ const gracefulShutdown = (signal) => {
       process.exit(1);
     }
 
-    // Close email worker
+    // Close email worker if running in-process
     if (emailWorker) {
       await emailWorker.close();
       logger.info('Email worker closed');
     }
+
+    // Close Redis connections
+    await rateLimiter.close();
+    await quotaService.close();
 
     // Close database pool
     await closePool();

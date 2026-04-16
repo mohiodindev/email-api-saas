@@ -5,7 +5,7 @@
 
 const analyticsRepository = require('../repositories/analyticsRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
-const emailLogRepository = require('../repositories/emailLogRepository');
+const quotaService = require('./quota.service');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 
@@ -93,8 +93,10 @@ const getUsageStats = async (userId) => {
     throw new AppError('No active plan found.', 403, 'NO_ACTIVE_PLAN');
   }
 
-  const dailyCount = await emailLogRepository.getDailyCount(userId);
-  const monthlyCount = await emailLogRepository.getMonthlyCount(userId);
+  // Use Redis counters for real-time usage (consistent with enforcement)
+  const usage = await quotaService.getUsage(userId);
+  const dailyCount = usage.daily;
+  const monthlyCount = usage.monthly;
 
   return {
     plan: {

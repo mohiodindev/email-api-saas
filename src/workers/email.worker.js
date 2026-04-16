@@ -1,20 +1,29 @@
 /**
  * Email Worker
  * BullMQ worker that processes email jobs from the queue
- * Handles: SMTP sending, suppression checks, retries, status updates
+ * Handles: per-user rate limiting, DKIM signing, SMTP sending,
+ *          suppression checks, retries, status updates
  */
 
 const { Worker } = require('bullmq');
 const nodemailer = require('nodemailer');
+const crypto = require('crypto');
 const { redisConnection } = require('../config/redis');
 const config = require('../config');
 const emailLogRepository = require('../repositories/emailLogRepository');
 const suppressionRepository = require('../repositories/suppressionRepository');
+const rateLimiter = require('../services/rateLimiter.service');
+const dkimService = require('../services/dkim.service');
 const logger = require('../utils/logger');
 const { EMAIL_QUEUE_NAME } = require('../queues/emailQueue');
 
+// SMTP timeout configuration (milliseconds)
+const SMTP_CONNECTION_TIMEOUT = 30000; // 30s to establish connection
+const SMTP_SOCKET_TIMEOUT = 60000;     // 60s for socket inactivity
+const SMTP_GREETING_TIMEOUT = 30000;   // 30s for initial SMTP greeting
+
 /**
- * Create SMTP transporter (shared across jobs)
+ * Create SMTP transporter with timeout safety (shared across jobs)
  */
 let transporter = null;
 
@@ -32,8 +41,19 @@ const getTransporter = async () => {
         user: config.smtp.auth.user,
         pass: config.smtp.auth.pass,
       } : undefined,
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT,
+      socketTimeout: SMTP_SOCKET_TIMEOUT,
+      greetingTimeout: SMTP_GREETING_TIMEOUT,
+      pool: true,
+      maxConnections: 5,
+      maxMessages: 100,
     });
-    logger.info('Worker SMTP transporter created', { host: config.smtp.host, port: config.smtp.port });
+    logger.info('Worker SMTP transporter created', {
+      host: config.smtp.host,
+      port: config.smtp.port,
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT,
+      socketTimeout: SMTP_SOCKET_TIMEOUT,
+    });
   } else {
     const testAccount = await nodemailer.createTestAccount();
     transporter = nodemailer.createTransport({
@@ -44,6 +64,9 @@ const getTransporter = async () => {
         user: testAccount.user,
         pass: testAccount.pass,
       },
+      connectionTimeout: SMTP_CONNECTION_TIMEOUT,
+      socketTimeout: SMTP_SOCKET_TIMEOUT,
+      greetingTimeout: SMTP_GREETING_TIMEOUT,
     });
     logger.info('Worker using Ethereal test SMTP', { user: testAccount.user });
   }
@@ -55,7 +78,7 @@ const getTransporter = async () => {
  * Process a single email job
  */
 const processEmailJob = async (job) => {
-  const { emailLogId, from, to, subject, text, html } = job.data;
+  const { emailLogId, userId, ratePerSecond, domainId, from, to, subject, text, html } = job.data;
 
   logger.info('Processing email job', {
     jobId: job.id,
@@ -64,6 +87,27 @@ const processEmailJob = async (job) => {
     to,
     attempt: job.attemptsMade + 1,
   });
+
+  // --- Per-user rate limiting (token bucket) ---
+  if (userId && ratePerSecond) {
+    const rateResult = await rateLimiter.acquireToken(userId, ratePerSecond);
+
+    if (!rateResult.allowed) {
+      // Delay the job and retry instead of failing
+      const delayMs = rateResult.retryAfterMs || 1000;
+      logger.info('Rate limited — delaying job', {
+        jobId: job.id,
+        emailLogId,
+        userId,
+        delayMs,
+      });
+      await job.moveToDelayed(Date.now() + delayMs, job.token);
+      // Throw a special error that BullMQ recognizes as a delay (not a failure)
+      const err = new Error('Rate limited — job delayed');
+      err.name = 'DelayedError';
+      throw err;
+    }
+  }
 
   // --- Suppression Check ---
   const recipients = Array.isArray(to) ? to : [to];
@@ -87,6 +131,21 @@ const processEmailJob = async (job) => {
     return { status: 'blocked', suppressedEmails };
   }
 
+  // --- Load DKIM signing config for this domain ---
+  let dkimConfig;
+  if (domainId) {
+    dkimConfig = await dkimService.buildNodemailerDkim(domainId);
+    if (dkimConfig) {
+      logger.debug('DKIM signing enabled', {
+        emailLogId,
+        domainName: dkimConfig.domainName,
+        selector: dkimConfig.keySelector,
+      });
+    } else {
+      logger.warn('DKIM signing not available for domain', { emailLogId, domainId });
+    }
+  }
+
   // --- Send via SMTP ---
   const smtp = await getTransporter();
 
@@ -97,6 +156,11 @@ const processEmailJob = async (job) => {
     text: text || undefined,
     html: html || undefined,
   };
+
+  // Apply DKIM signing if available
+  if (dkimConfig) {
+    mailOptions.dkim = dkimConfig;
+  }
 
   const info = await smtp.sendMail(mailOptions);
 
@@ -111,6 +175,7 @@ const processEmailJob = async (job) => {
     jobId: job.id,
     emailLogId,
     messageId: info.messageId,
+    dkimSigned: !!dkimConfig,
     attempt: job.attemptsMade + 1,
   });
 
@@ -118,6 +183,7 @@ const processEmailJob = async (job) => {
     status: 'sent',
     messageId: info.messageId,
     emailLogId: updated.id,
+    dkimSigned: !!dkimConfig,
   };
 };
 
@@ -125,9 +191,15 @@ const processEmailJob = async (job) => {
  * Create and start the email worker
  */
 const createEmailWorker = () => {
+  const concurrency = parseInt(process.env.WORKER_CONCURRENCY, 10) || 5;
+
   const worker = new Worker(EMAIL_QUEUE_NAME, processEmailJob, {
     connection: redisConnection,
-    concurrency: 5,
+    concurrency,
+    limiter: {
+      max: parseInt(process.env.WORKER_RATE_MAX, 10) || 10,
+      duration: parseInt(process.env.WORKER_RATE_DURATION, 10) || 1000,
+    },
   });
 
   worker.on('completed', (job, result) => {
@@ -139,6 +211,11 @@ const createEmailWorker = () => {
   });
 
   worker.on('failed', async (job, err) => {
+    // Don't log rate-limit delays as failures
+    if (err.name === 'DelayedError') {
+      return;
+    }
+
     logger.error('Email job failed', {
       jobId: job?.id,
       emailLogId: job?.data?.emailLogId,
@@ -171,7 +248,15 @@ const createEmailWorker = () => {
     logger.error('Email worker error', { error: err.message });
   });
 
-  logger.info('Email worker started', { concurrency: 5, queue: EMAIL_QUEUE_NAME });
+  logger.info('Email worker started', {
+    concurrency,
+    queue: EMAIL_QUEUE_NAME,
+    smtpTimeouts: {
+      connection: SMTP_CONNECTION_TIMEOUT,
+      socket: SMTP_SOCKET_TIMEOUT,
+      greeting: SMTP_GREETING_TIMEOUT,
+    },
+  });
 
   return worker;
 };

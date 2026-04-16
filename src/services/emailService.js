@@ -6,6 +6,7 @@
 
 const emailLogRepository = require('../repositories/emailLogRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
+const quotaService = require('./quota.service');
 const { addEmailJob } = require('../queues/emailQueue');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
@@ -19,26 +20,6 @@ const sendEmail = async ({ userId, domainId, domainName, apiKeyId, from, to, sub
   const userPlan = await userPlanRepository.getUserPlan(userId);
   if (!userPlan) {
     throw new AppError('No active plan found. Please contact support.', 403, 'NO_ACTIVE_PLAN');
-  }
-
-  // Check daily limit
-  const dailyCount = await emailLogRepository.getDailyCount(userId);
-  if (dailyCount >= userPlan.daily_email_limit) {
-    throw new AppError(
-      `Daily email limit reached. Your ${userPlan.plan_name} plan allows ${userPlan.daily_email_limit} emails per day.`,
-      429,
-      'DAILY_LIMIT_REACHED',
-    );
-  }
-
-  // Check monthly limit
-  const monthlyCount = await emailLogRepository.getMonthlyCount(userId);
-  if (monthlyCount >= userPlan.monthly_email_limit) {
-    throw new AppError(
-      `Monthly email limit reached. Your ${userPlan.plan_name} plan allows ${userPlan.monthly_email_limit} emails per month.`,
-      429,
-      'MONTHLY_LIMIT_REACHED',
-    );
   }
 
   // Validate "from" email matches the API key's domain
@@ -61,21 +42,57 @@ const sendEmail = async ({ userId, domainId, domainName, apiKeyId, from, to, sub
     );
   }
 
-  // Create email log entry with status = queued
-  const emailLog = await emailLogRepository.create({
+  // Atomic quota check-and-increment via Redis (replaces SQL COUNT race condition)
+  const quota = await quotaService.checkAndIncrement(
     userId,
-    domainId,
-    apiKeyId,
-    fromEmail: from,
-    toEmail: recipients.join(', '),
-    subject,
-  });
+    userPlan.daily_email_limit,
+    userPlan.monthly_email_limit,
+  );
+
+  if (!quota.allowed) {
+    if (quota.reason === 'DAILY_LIMIT_REACHED') {
+      throw new AppError(
+        `Daily email limit reached. Your ${userPlan.plan_name} plan allows ${userPlan.daily_email_limit} emails per day.`,
+        429,
+        'DAILY_LIMIT_REACHED',
+      );
+    }
+    if (quota.reason === 'MONTHLY_LIMIT_REACHED') {
+      throw new AppError(
+        `Monthly email limit reached. Your ${userPlan.plan_name} plan allows ${userPlan.monthly_email_limit} emails per month.`,
+        429,
+        'MONTHLY_LIMIT_REACHED',
+      );
+    }
+    throw new AppError('Quota exceeded.', 429, 'QUOTA_EXCEEDED');
+  }
+
+  // Create email log entry with status = queued
+  let emailLog;
+  try {
+    emailLog = await emailLogRepository.create({
+      userId,
+      domainId,
+      apiKeyId,
+      fromEmail: from,
+      toEmail: recipients.join(', '),
+      subject,
+    });
+  } catch (err) {
+    // Roll back quota counters if log creation fails
+    await quotaService.decrementCounters(userId);
+    throw err;
+  }
 
   logger.info('Email queued', { emailLogId: emailLog.id, from, to: recipients, subject });
 
   // Push job into Redis queue (worker will handle SMTP sending + suppression check)
+  // Include userId and plan rate for worker-level rate limiting
   const job = await addEmailJob({
     emailLogId: emailLog.id,
+    userId,
+    ratePerSecond: userPlan.rate_limit_per_second,
+    domainId,
     from,
     to: recipients,
     subject,

@@ -31,9 +31,19 @@ const config = {
   },
 
   jwt: {
-    secret: process.env.JWT_SECRET || 'change-me-in-production',
+    accessSecret: process.env.ACCESS_TOKEN_SECRET || process.env.JWT_SECRET || 'change-me-in-production',
+    refreshSecret: process.env.REFRESH_TOKEN_SECRET || process.env.JWT_SECRET || 'change-me-in-production',
     expiresIn: process.env.JWT_EXPIRES_IN || '24h',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+  },
+
+  unsubscribe: {
+    baseUrl: process.env.APP_BASE_URL || 'http://localhost:3000',
+    secret: process.env.UNSUBSCRIBE_SECRET || 'change-me-unsubscribe-secret',
+  },
+
+  dkim: {
+    encryptionKey: process.env.DKIM_ENCRYPTION_KEY || '',
   },
 
   rateLimit: {
