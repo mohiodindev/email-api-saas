@@ -6,31 +6,8 @@
  * Supports burst traffic by allowing token accumulation up to the rate limit.
  */
 
-const Redis = require('ioredis');
-const config = require('../config');
+const { getSharedRedis } = require('../config/redisClient');
 const logger = require('../utils/logger');
-
-let redis = null;
-
-const getRedis = () => {
-  if (!redis) {
-    redis = new Redis({
-      host: config.redis.host,
-      port: config.redis.port,
-      password: config.redis.password,
-      maxRetriesPerRequest: 3,
-      retryStrategy(times) {
-        const delay = Math.min(times * 200, 2000);
-        return delay;
-      },
-    });
-
-    redis.on('error', (err) => {
-      logger.error('Rate limiter Redis error', { error: err.message });
-    });
-  }
-  return redis;
-};
 
 /**
  * Lua script for atomic token bucket.
@@ -95,7 +72,7 @@ const acquireToken = async (userId, ratePerSecond) => {
     return { allowed: true, retryAfterMs: null };
   }
 
-  const client = getRedis();
+  const client = getSharedRedis();
   const key = `rate:user:${userId}`;
   const now = Date.now();
 
@@ -128,13 +105,8 @@ const acquireToken = async (userId, ratePerSecond) => {
 };
 
 /**
- * Close the rate limiter Redis connection gracefully.
+ * Close is now a no-op — Redis lifecycle managed by shared client.
  */
-const close = async () => {
-  if (redis) {
-    await redis.quit();
-    redis = null;
-  }
-};
+const close = async () => {};
 
 module.exports = { acquireToken, close };

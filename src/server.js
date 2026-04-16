@@ -3,9 +3,9 @@ const config = require('./config');
 const logger = require('./utils/logger');
 const { testConnection, closePool } = require('./config/database');
 const { createEmailWorker } = require('./workers/email.worker');
-const rateLimiter = require('./services/rateLimiter.service');
-const quotaService = require('./services/quota.service');
-const { closeRateLimiter } = require('./middleware/rateLimiter');
+const { closeSharedRedis } = require('./config/redisClient');
+const { emailQueue } = require('./queues/emailQueue');
+const logRetentionJob = require('./jobs/logRetention.job');
 const { validateProductionConfig } = require('./config/startup');
 
 let emailWorker = null;
@@ -32,6 +32,9 @@ const server = app.listen(config.port, config.host, async () => {
   } else {
     logger.info('Worker standalone mode — worker not started in API process');
   }
+
+  // Start log retention cleanup job (runs every 6 hours)
+  logRetentionJob.start();
 });
 
 // ─── Graceful Shutdown ──────────────────────────────────────────
@@ -50,10 +53,14 @@ const gracefulShutdown = (signal) => {
       logger.info('Email worker closed');
     }
 
-    // Close Redis connections
-    await rateLimiter.close();
-    await quotaService.close();
-    await closeRateLimiter();
+    // Close shared Redis connection
+    await closeSharedRedis();
+
+    // Stop log retention job
+    logRetentionJob.stop();
+
+    // Close BullMQ queue
+    await emailQueue.close();
 
     // Close database pool
     await closePool();

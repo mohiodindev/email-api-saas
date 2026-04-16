@@ -6,31 +6,10 @@
  * low-latency quota checking. PostgreSQL is used only for reporting.
  */
 
-const Redis = require('ioredis');
-const config = require('../config');
+const { getSharedRedis } = require('../config/redisClient');
 const logger = require('../utils/logger');
 
-let redis = null;
-
-const getRedis = () => {
-  if (!redis) {
-    redis = new Redis({
-      host: config.redis.host,
-      port: config.redis.port,
-      password: config.redis.password,
-      maxRetriesPerRequest: 3,
-      retryStrategy(times) {
-        const delay = Math.min(times * 200, 2000);
-        return delay;
-      },
-    });
-
-    redis.on('error', (err) => {
-      logger.error('Quota service Redis error', { error: err.message });
-    });
-  }
-  return redis;
-};
+const getRedis = () => getSharedRedis();
 
 /**
  * Get today's date string in YYYY-MM-DD format (UTC).
@@ -196,14 +175,9 @@ const decrementCounters = async (userId) => {
 };
 
 /**
- * Close the quota service Redis connection gracefully.
+ * Close is now a no-op — Redis lifecycle managed by shared client.
  */
-const close = async () => {
-  if (redis) {
-    await redis.quit();
-    redis = null;
-  }
-};
+const close = async () => {};
 
 module.exports = {
   checkAndIncrement,

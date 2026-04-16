@@ -4,6 +4,7 @@
  */
 
 const { query } = require('../config/database');
+const cache = require('../services/cache.service');
 
 /**
  * Assign a plan to a user (used during registration for trial plan)
@@ -33,6 +34,12 @@ const getTrialPlan = async () => {
  * Get user's current plan with plan details
  */
 const getUserPlan = async (userId) => {
+  // Check cache first
+  const cached = await cache.getUserPlanCache(userId);
+  if (cached) {
+    return cached;
+  }
+
   const result = await query(
     `SELECT up.*, p.name as plan_name, p.display_name, p.daily_email_limit,
             p.monthly_email_limit, p.rate_limit_per_second, p.domain_limit,
@@ -42,7 +49,11 @@ const getUserPlan = async (userId) => {
      WHERE up.user_id = $1`,
     [userId],
   );
-  return result.rows[0] || null;
+  const plan = result.rows[0] || null;
+  if (plan) {
+    await cache.setUserPlanCache(userId, plan);
+  }
+  return plan;
 };
 
 module.exports = {

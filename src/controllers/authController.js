@@ -11,13 +11,17 @@ const register = async (req, res, next) => {
     const { name, email, password } = req.body;
     const result = await authService.register({ name, email, password });
 
-    return created(res, {
+    const responseData = {
       message: 'Registration successful. Please check your email to verify your account.',
       user: result.user,
-      // In production, this token would be sent via email, not in the response.
-      // Included here for development/testing purposes.
-      verificationToken: result.verificationToken,
-    });
+    };
+
+    // Only include verification token in development for testing
+    if (process.env.NODE_ENV !== 'production') {
+      responseData.verificationToken = result.verificationToken;
+    }
+
+    return created(res, responseData);
   } catch (err) {
     next(err);
   }

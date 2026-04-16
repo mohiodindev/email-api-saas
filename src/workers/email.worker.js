@@ -7,7 +7,6 @@
 
 const { Worker } = require('bullmq');
 const nodemailer = require('nodemailer');
-const crypto = require('crypto');
 const { redisConnection } = require('../config/redis');
 const config = require('../config');
 const emailLogRepository = require('../repositories/emailLogRepository');
@@ -155,7 +154,15 @@ const processEmailJob = async (job) => {
     subject,
     text: text || undefined,
     html: html || undefined,
+    headers: {},
   };
+
+  // RFC 8058 List-Unsubscribe headers for deliverability
+  if (config.unsubscribe && config.unsubscribe.baseUrl) {
+    const unsubUrl = `${config.unsubscribe.baseUrl}/api/v1/unsubscribe/${emailLogId}`;
+    mailOptions.headers['List-Unsubscribe'] = `<${unsubUrl}>`;
+    mailOptions.headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+  }
 
   // Apply DKIM signing if available
   if (dkimConfig) {
@@ -225,7 +232,7 @@ const createEmailWorker = () => {
     });
 
     // If all retries exhausted, mark as permanently failed
-    if (job && job.attemptsMade >= (job.opts?.attempts || 3)) {
+    if (job && job.attemptsMade >= (job.opts?.attempts || 8)) {
       try {
         await emailLogRepository.updateStatus(job.data.emailLogId, {
           status: 'failed',

@@ -8,6 +8,7 @@ const { promisify } = require('util');
 const domainRepository = require('../repositories/domainRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
 const { generateDnsRecords } = require('../utils/dns');
+const { encrypt } = require('../utils/encryption');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 
@@ -41,6 +42,9 @@ const addDomain = async (userId, domainName) => {
   // Generate DNS records
   const dnsRecords = generateDnsRecords(domainName);
 
+  // Encrypt DKIM private key before storage (if encryption key configured)
+  const encryptedDkimKey = encrypt(dnsRecords.dkim.privateKey) || dnsRecords.dkim.privateKey;
+
   // Create domain in database
   const domain = await domainRepository.create({
     userId,
@@ -49,7 +53,7 @@ const addDomain = async (userId, domainName) => {
     spfRecord: dnsRecords.spf.value,
     dkimRecord: dnsRecords.dkim.value,
     dkimSelector: dnsRecords.dkim.selector,
-    dkimPrivateKey: dnsRecords.dkim.privateKey,
+    dkimPrivateKey: encryptedDkimKey,
     dmarcRecord: dnsRecords.dmarc.value,
   });
 

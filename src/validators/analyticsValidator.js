@@ -3,8 +3,8 @@
  * Request validation for analytics endpoints
  */
 
-const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const { AppError } = require('../middleware/errorHandler');
+const { ISO_DATE_REGEX, UUID_REGEX } = require('./common');
 
 const validateDateRange = (req, res, next) => {
   const errors = [];
@@ -34,14 +34,7 @@ const validateDateRange = (req, res, next) => {
   }
 
   if (errors.length > 0) {
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid query parameters.',
-        errors,
-      },
-    });
+    throw new AppError('Invalid query parameters.', 400, 'VALIDATION_ERROR', errors);
   }
 
   next();
@@ -51,25 +44,15 @@ const validateHourlyDate = (req, res, next) => {
   const { date } = req.query;
 
   if (!date) {
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Date is required.',
-        errors: [{ field: 'date', message: 'Date query parameter is required (YYYY-MM-DD).' }],
-      },
-    });
+    throw new AppError('Date is required.', 400, 'VALIDATION_ERROR', [
+      { field: 'date', message: 'Date query parameter is required (YYYY-MM-DD).' },
+    ]);
   }
 
   if (!ISO_DATE_REGEX.test(date)) {
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid date format.',
-        errors: [{ field: 'date', message: 'Date must be in YYYY-MM-DD format.' }],
-      },
-    });
+    throw new AppError('Invalid date format.', 400, 'VALIDATION_ERROR', [
+      { field: 'date', message: 'Date must be in YYYY-MM-DD format.' },
+    ]);
   }
 
   next();
@@ -93,14 +76,7 @@ const validateWebhook = (req, res, next) => {
   }
 
   if (errors.length > 0) {
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid webhook payload.',
-        errors,
-      },
-    });
+    throw new AppError('Invalid webhook payload.', 400, 'VALIDATION_ERROR', errors);
   }
 
   next();
