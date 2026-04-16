@@ -5,6 +5,7 @@
  */
 
 const domainRepository = require('../repositories/domainRepository');
+const { decrypt } = require('../utils/encryption');
 const logger = require('../utils/logger');
 
 // In-memory cache: domainId -> { domainName, keySelector, privateKey, cachedAt }
@@ -47,10 +48,13 @@ const getDkimOptions = async (domainId) => {
       return null;
     }
 
+    // Decrypt the private key (handles both encrypted and plaintext for backward compat)
+    const privateKey = decrypt(domain.dkim_private_key);
+
     const entry = {
       domainName: domain.domain_name,
       keySelector: domain.dkim_selector,
-      privateKey: domain.dkim_private_key,
+      privateKey,
       cachedAt: Date.now(),
     };
 

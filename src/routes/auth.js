@@ -12,6 +12,7 @@
 const express = require('express');
 const authController = require('../controllers/authController');
 const { authenticate } = require('../middleware/auth');
+const { loginIpLimiter, loginEmailLimiter } = require('../middleware/loginLimiter');
 const {
   validateRegister,
   validateLogin,
@@ -25,7 +26,7 @@ const router = express.Router();
 
 // Public routes
 router.post('/register', validateRegister, authController.register);
-router.post('/login', validateLogin, authController.login);
+router.post('/login', loginIpLimiter, loginEmailLimiter, validateLogin, authController.login);
 router.get('/verify/:token', validateVerifyEmail, authController.verifyEmail);
 router.post('/forgot-password', validateForgotPassword, authController.forgotPassword);
 router.post('/reset-password', validateResetPassword, authController.resetPassword);

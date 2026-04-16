@@ -4,13 +4,19 @@
  */
 
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const config = require('../config');
+
+/**
+ * Generate a unique JWT ID (jti) for token rotation / blacklisting.
+ */
+const generateJti = () => crypto.randomUUID();
 
 /**
  * Generate access token
  */
 const generateAccessToken = (payload) => {
-  return jwt.sign(payload, config.jwt.secret, {
+  return jwt.sign(payload, config.jwt.accessSecret, {
     expiresIn: config.jwt.expiresIn,
   });
 };
@@ -19,9 +25,11 @@ const generateAccessToken = (payload) => {
  * Generate refresh token
  */
 const generateRefreshToken = (payload) => {
-  return jwt.sign(payload, config.jwt.secret, {
-    expiresIn: config.jwt.refreshExpiresIn,
-  });
+  return jwt.sign(
+    { ...payload, jti: generateJti() },
+    config.jwt.refreshSecret,
+    { expiresIn: config.jwt.refreshExpiresIn },
+  );
 };
 
 /**
@@ -41,9 +49,11 @@ const generateTokenPair = (user) => {
 
 /**
  * Verify a token
+ * @param {string} token - JWT token to verify
+ * @param {string} [secret] - Optional secret override (e.g. refreshSecret for refresh tokens)
  */
-const verifyToken = (token) => {
-  return jwt.verify(token, config.jwt.secret);
+const verifyToken = (token, secret) => {
+  return jwt.verify(token, secret || config.jwt.accessSecret);
 };
 
 module.exports = {

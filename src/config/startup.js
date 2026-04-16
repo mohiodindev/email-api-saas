@@ -28,13 +28,26 @@ const validateProductionConfig = () => {
   const errors = [];
   const warnings = [];
 
-  // --- JWT_SECRET ---
-  if (!process.env.JWT_SECRET) {
-    errors.push('JWT_SECRET environment variable is not set');
-  } else if (UNSAFE_JWT_SECRETS.includes(process.env.JWT_SECRET.toLowerCase())) {
-    errors.push('JWT_SECRET is set to an unsafe default value');
-  } else if (process.env.JWT_SECRET.length < 32) {
-    errors.push('JWT_SECRET must be at least 32 characters long');
+  // --- JWT Secrets (must be separate) ---
+  if (!process.env.ACCESS_TOKEN_SECRET) {
+    errors.push('ACCESS_TOKEN_SECRET environment variable is not set');
+  } else if (UNSAFE_JWT_SECRETS.includes(process.env.ACCESS_TOKEN_SECRET.toLowerCase())) {
+    errors.push('ACCESS_TOKEN_SECRET is set to an unsafe default value');
+  } else if (process.env.ACCESS_TOKEN_SECRET.length < 32) {
+    errors.push('ACCESS_TOKEN_SECRET must be at least 32 characters long');
+  }
+
+  if (!process.env.REFRESH_TOKEN_SECRET) {
+    errors.push('REFRESH_TOKEN_SECRET environment variable is not set');
+  } else if (UNSAFE_JWT_SECRETS.includes(process.env.REFRESH_TOKEN_SECRET.toLowerCase())) {
+    errors.push('REFRESH_TOKEN_SECRET is set to an unsafe default value');
+  } else if (process.env.REFRESH_TOKEN_SECRET.length < 32) {
+    errors.push('REFRESH_TOKEN_SECRET must be at least 32 characters long');
+  }
+
+  if (process.env.ACCESS_TOKEN_SECRET && process.env.REFRESH_TOKEN_SECRET &&
+      process.env.ACCESS_TOKEN_SECRET === process.env.REFRESH_TOKEN_SECRET) {
+    errors.push('ACCESS_TOKEN_SECRET and REFRESH_TOKEN_SECRET must be different values');
   }
 
   // --- SMTP ---

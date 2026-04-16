@@ -6,10 +6,13 @@
 const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/userRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
+const config = require('../config');
 const { generateTokenPair, verifyToken } = require('../utils/jwt');
 const { generateToken, hashToken } = require('../utils/crypto');
+const tokenBlacklist = require('./tokenBlacklist.service');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
+const mailService = require('./mail.service');
 
 const SALT_ROUNDS = 12;
 const VERIFICATION_TOKEN_EXPIRY_HOURS = 24;
@@ -49,6 +52,9 @@ const register = async ({ name, email, password }) => {
   }
 
   logger.info('User registered', { userId: user.id, email: user.email });
+
+  // Send verification email (non-blocking, best-effort)
+  mailService.sendVerificationEmail(user.email, user.name, rawToken).catch(() => {});
 
   return {
     user,
@@ -125,7 +131,11 @@ const forgotPassword = async (email) => {
     logger.info('Password reset requested', { userId: user.id });
   }
 
-  // Return token only if user exists (for sending email in future phases)
+  // Send password reset email if user exists (non-blocking, best-effort)
+  if (user) {
+    mailService.sendPasswordResetEmail(user.email, rawToken).catch(() => {});
+  }
+
   return user ? { resetToken: rawToken, userId: user.id } : null;
 };
 
@@ -153,7 +163,7 @@ const resetPassword = async (token, newPassword) => {
 const refreshToken = async (token) => {
   let decoded;
   try {
-    decoded = verifyToken(token);
+    decoded = verifyToken(token, config.jwt.refreshSecret);
   } catch (err) {
     if (err.name === 'TokenExpiredError') {
       throw new AppError('Refresh token has expired. Please login again.', 401, 'REFRESH_TOKEN_EXPIRED');
@@ -165,9 +175,20 @@ const refreshToken = async (token) => {
     throw new AppError('Invalid token type. Refresh token required.', 401, 'INVALID_TOKEN_TYPE');
   }
 
+  // Token rotation: check if this token has already been used (blacklisted)
+  if (decoded.jti && await tokenBlacklist.isBlacklisted(decoded.jti)) {
+    logger.warn('Reuse of blacklisted refresh token detected', { userId: decoded.id, jti: decoded.jti });
+    throw new AppError('Refresh token has been revoked.', 401, 'REFRESH_TOKEN_REVOKED');
+  }
+
   const user = await userRepository.findById(decoded.id);
   if (!user || !user.is_active) {
     throw new AppError('User not found or account deactivated.', 401, 'USER_NOT_FOUND');
+  }
+
+  // Blacklist the old refresh token so it can't be reused
+  if (decoded.jti && decoded.exp) {
+    await tokenBlacklist.blacklist(decoded.jti, decoded.exp);
   }
 
   const tokens = generateTokenPair(user);
@@ -206,8 +227,6 @@ const getProfile = async (userId) => {
       display_name: userPlan.display_name,
       daily_email_limit: userPlan.daily_email_limit,
       monthly_email_limit: userPlan.monthly_email_limit,
-      daily_emails_sent: userPlan.daily_emails_sent,
-      monthly_emails_sent: userPlan.monthly_emails_sent,
     } : null,
   };
 };
