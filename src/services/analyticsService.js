@@ -6,6 +6,7 @@
 const analyticsRepository = require('../repositories/analyticsRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
 const suppressionRepository = require('../repositories/suppressionRepository');
+const bounceService = require('./bounce.service');
 const quotaService = require('./quota.service');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
@@ -141,10 +142,10 @@ const getHourlyDistribution = async (userId, date) => {
 };
 
 /**
- * Process email status webhook (delivery/bounce notifications)
+ * Process email status webhook (delivery/bounce/complaint notifications)
  */
-const processWebhook = async ({ messageId, status, smtpResponse, errorMessage }) => {
-  const validStatuses = ['delivered', 'bounced', 'failed'];
+const processWebhook = async ({ messageId, status, smtpResponse, errorMessage, eventType }) => {
+  const validStatuses = ['delivered', 'bounced', 'failed', 'complained'];
   if (!validStatuses.includes(status)) {
     throw new AppError(
       `Invalid status. Must be one of: ${validStatuses.join(', ')}`,
@@ -173,19 +174,40 @@ const processWebhook = async ({ messageId, status, smtpResponse, errorMessage })
     emailLogId: updated.id,
   });
 
-  // M1: Auto-add bounced recipients to suppression list
+  // TASK 1 & 2: Process bounces and complaints with suppression
   if (status === 'bounced' && updated.to_email) {
+    const recipients = updated.to_email.split(',').map((e) => e.trim()).filter(Boolean);
+    for (const email of recipients) {
+      // Use bounce service for proper classification
+      await bounceService.processBounce({
+        email,
+        messageId,
+        smtpResponse,
+        statusCode: smtpResponse?.substring(0, 3),
+        userId: updated.user_id,
+      });
+    }
+  }
+
+  // TASK 2: Complaint handling (FBL - Feedback Loop)
+  // Complaints are irreversible - immediate suppression
+  if (status === 'complained' && updated.to_email) {
     const recipients = updated.to_email.split(',').map((e) => e.trim()).filter(Boolean);
     for (const email of recipients) {
       try {
         await suppressionRepository.add({
-          email,
-          reason: 'bounce',
-          source: `webhook:${messageId}`,
+          email: email.toLowerCase(),
+          reason: 'complaint',
+          source: `complaint:${messageId}:${eventType || 'fbl'}`,
         });
-        logger.info('Bounced recipient added to suppression list', { email, messageId });
+        logger.warn('COMPLAINT: Email suppressed permanently', { 
+          email, 
+          messageId, 
+          userId: updated.user_id,
+          reason: 'Feedback loop complaint - irreversible'
+        });
       } catch (err) {
-        logger.error('Failed to add bounced recipient to suppression', { email, error: err.message });
+        logger.error('Failed to suppress complained email', { email, error: err.message });
       }
     }
   }

@@ -61,7 +61,15 @@ const authenticateWebhook = (req, res, next) => {
 
   // Compute expected signature
   // The signed payload is "{timestamp}.{rawBody}" — same pattern as Stripe webhooks
-  const rawBody = JSON.stringify(req.body);
+  // TASK 5: Use rawBody captured before express.json() parsing
+  const rawBody = req.rawBody || JSON.stringify(req.body);
+  if (!rawBody) {
+    logger.error('Webhook rejected: No raw body available for signature verification', {
+      ip: req.ip,
+      path: req.path,
+    });
+    throw new AppError('Request body missing.', 400, 'WEBHOOK_BODY_MISSING');
+  }
   const signedPayload = `${timestamp}.${rawBody}`;
   const expectedSignature = crypto
     .createHmac('sha256', WEBHOOK_SECRET)

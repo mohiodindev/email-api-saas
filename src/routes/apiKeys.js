@@ -11,6 +11,7 @@
 const express = require('express');
 const apiKeyController = require('../controllers/apiKeyController');
 const { authenticate } = require('../middleware/auth');
+const { requireActivePlan } = require('../middleware/planCheck.middleware');
 const {
   validateCreateApiKey,
   validateKeyId,
@@ -22,7 +23,7 @@ const router = express.Router();
 router.use(authenticate);
 
 // API Key CRUD
-router.post('/', validateCreateApiKey, apiKeyController.createApiKey);
+router.post('/', requireActivePlan, validateCreateApiKey, apiKeyController.createApiKey);
 router.get('/', apiKeyController.listApiKeys);
 router.get('/:keyId', validateKeyId, apiKeyController.getApiKey);
 router.delete('/:keyId', validateKeyId, apiKeyController.revokeApiKey);

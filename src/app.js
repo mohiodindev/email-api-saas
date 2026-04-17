@@ -42,6 +42,26 @@ const globalLimiter = rateLimit({
 });
 app.use(globalLimiter);
 
+// ─── Raw Body Capture for Webhooks (MUST be before express.json()) ───
+// TASK 5: Webhook signature verification requires raw body
+// Capture raw buffer for webhook routes before JSON parsing
+app.use((req, res, next) => {
+  // Only capture raw body for webhook routes
+  if (req.path.includes('/webhooks/')) {
+    let rawBody = '';
+    req.setEncoding('utf8');
+    req.on('data', (chunk) => {
+      rawBody += chunk;
+    });
+    req.on('end', () => {
+      req.rawBody = rawBody;
+      next();
+    });
+  } else {
+    next();
+  }
+});
+
 // ─── Body Parsing ───────────────────────────────────────────────
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));

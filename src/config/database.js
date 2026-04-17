@@ -6,7 +6,7 @@
 const { Pool } = require('pg');
 const config = require('./index');
 const logger = require('../utils/logger');
-
+console.log(config.db);
 const pool = new Pool({
   host: config.db.host,
   port: config.db.port,

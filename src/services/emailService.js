@@ -10,16 +10,31 @@ const quotaService = require('./quota.service');
 const { addEmailJob } = require('../queues/emailQueue');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
+const { isPlanExpired } = require('../middleware/planCheck.middleware');
 
 /**
  * Queue an email for sending via BullMQ
  * Validates plan limits, creates log entry, and pushes job to Redis queue
  */
 const sendEmail = async ({ userId, domainId, domainName, apiKeyId, from, to, subject, text, html }) => {
-  // Check plan limits
+  // Check plan limits and expiration
   const userPlan = await userPlanRepository.getUserPlan(userId);
   if (!userPlan) {
     throw new AppError('No active plan found. Please contact support.', 403, 'NO_ACTIVE_PLAN');
+  }
+
+  // ENFORCEMENT: Check plan expiration (Layer 2 - Service layer protection)
+  if (isPlanExpired(userPlan.plan_expires_at)) {
+    logger.warn('Email send blocked: Plan expired', {
+      userId,
+      planId: userPlan.plan_id,
+      expiredAt: userPlan.plan_expires_at,
+    });
+    throw new AppError(
+      'Your subscription has expired. Please renew to send emails.',
+      403,
+      'PLAN_EXPIRED'
+    );
   }
 
   // Validate "from" email matches the API key's domain

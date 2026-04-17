@@ -13,6 +13,7 @@
 const express = require('express');
 const domainController = require('../controllers/domainController');
 const { authenticate } = require('../middleware/auth');
+const { requireActivePlan } = require('../middleware/planCheck.middleware');
 const {
   validateAddDomain,
   validateDomainId,
@@ -24,13 +25,13 @@ const router = express.Router();
 router.use(authenticate);
 
 // Domain CRUD
-router.post('/', validateAddDomain, domainController.addDomain);
+router.post('/', requireActivePlan, validateAddDomain, domainController.addDomain);
 router.get('/', domainController.listDomains);
 router.get('/:domainId', validateDomainId, domainController.getDomain);
-router.delete('/:domainId', validateDomainId, domainController.deleteDomain);
+router.delete('/:domainId', requireActivePlan, validateDomainId, domainController.deleteDomain);
 
 // Domain verification and DNS checks
-router.post('/:domainId/verify', validateDomainId, domainController.verifyDomain);
+router.post('/:domainId/verify', requireActivePlan, validateDomainId, domainController.verifyDomain);
 router.post('/:domainId/check-dns', validateDomainId, domainController.checkDnsRecords);
 
 module.exports = router;

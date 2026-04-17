@@ -6,15 +6,20 @@
 
 const rateLimit = require('express-rate-limit');
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 /**
- * Per-IP login limiter: 10 attempts per 15 minutes
+ * Per-IP login limiter
+ * Production: 10 attempts per 15 minutes
+ * Development: 100 attempts per 15 minutes
  */
 const loginIpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10,
+  max: isProduction ? 10 : 100,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.ip,
+  skip: () => !isProduction && process.env.DISABLE_RATE_LIMIT === 'true',
+  keyGenerator: (req) => rateLimit.ipKeyGenerator(req),
   message: {
     success: false,
     error: {
@@ -25,17 +30,20 @@ const loginIpLimiter = rateLimit({
 });
 
 /**
- * Per-email login limiter: 5 attempts per 15 minutes
+ * Per-email login limiter
+ * Production: 5 attempts per 15 minutes
+ * Development: 50 attempts per 15 minutes
  * Prevents credential stuffing against a specific account
  */
 const loginEmailLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5,
+  max: isProduction ? 5 : 50,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: () => !isProduction && process.env.DISABLE_RATE_LIMIT === 'true',
   keyGenerator: (req) => {
     const email = req.body?.email;
-    return email ? email.toLowerCase().trim() : req.ip;
+    return email ? email.toLowerCase().trim() : rateLimit.ipKeyGenerator(req);
   },
   message: {
     success: false,

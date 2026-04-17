@@ -11,10 +11,13 @@ const { redisConnection } = require('../config/redis');
 const config = require('../config');
 const emailLogRepository = require('../repositories/emailLogRepository');
 const suppressionRepository = require('../repositories/suppressionRepository');
+const userPlanRepository = require('../repositories/userPlanRepository');
 const rateLimiter = require('../services/rateLimiter.service');
 const dkimService = require('../services/dkim.service');
+const { classifySmtpError, getRetryStrategy } = require('../utils/smtpErrorClassifier');
 const logger = require('../utils/logger');
 const { EMAIL_QUEUE_NAME } = require('../queues/emailQueue');
+const { isPlanExpired } = require('../middleware/planCheck.middleware');
 
 // SMTP timeout configuration (milliseconds)
 const SMTP_CONNECTION_TIMEOUT = 30000; // 30s to establish connection
@@ -78,6 +81,54 @@ const getTransporter = async () => {
  */
 const processEmailJob = async (job) => {
   const { emailLogId, userId, ratePerSecond, domainId, from, to, subject, text, html } = job.data;
+
+  // LAYER 3: Final safety gate - Check plan expiration at job execution
+  // This prevents any expired-plan jobs from executing even if they reached the queue
+  try {
+    const userPlan = await userPlanRepository.getUserPlan(userId);
+    if (!userPlan) {
+      logger.warn('Worker: Job blocked - No plan found', {
+        jobId: job.id,
+        emailLogId,
+        userId,
+      });
+      // Mark as failed and do NOT retry
+      await emailLogRepository.updateStatus(emailLogId, {
+        status: 'failed',
+        errorMessage: 'Email blocked: No active subscription plan',
+      });
+      return { status: 'blocked', reason: 'NO_PLAN' };
+    }
+
+    if (isPlanExpired(userPlan.plan_expires_at)) {
+      logger.warn('Worker: Job blocked - Plan expired', {
+        jobId: job.id,
+        emailLogId,
+        userId,
+        planId: userPlan.plan_id,
+        expiredAt: userPlan.plan_expires_at,
+      });
+      // Mark as failed and do NOT retry
+      await emailLogRepository.updateStatus(emailLogId, {
+        status: 'failed',
+        errorMessage: 'Email blocked: Subscription plan has expired',
+      });
+      return { status: 'blocked', reason: 'PLAN_EXPIRED' };
+    }
+  } catch (error) {
+    // FAIL-CLOSED: If we can't verify plan status, block the job
+    logger.error('Worker: Plan verification failed - blocking job', {
+      jobId: job.id,
+      emailLogId,
+      userId,
+      error: error.message,
+    });
+    await emailLogRepository.updateStatus(emailLogId, {
+      status: 'failed',
+      errorMessage: 'Email blocked: Unable to verify subscription status',
+    });
+    return { status: 'blocked', reason: 'PLAN_VERIFICATION_ERROR' };
+  }
 
   logger.info('Processing email job', {
     jobId: job.id,
@@ -157,11 +208,22 @@ const processEmailJob = async (job) => {
     headers: {},
   };
 
-  // RFC 8058 List-Unsubscribe headers for deliverability
+  // TASK 3: List-Unsubscribe Enforcement (RFC 8058)
+  // Every email MUST include both mailto and https options
   if (config.unsubscribe && config.unsubscribe.baseUrl) {
-    const unsubUrl = `${config.unsubscribe.baseUrl}/api/v1/unsubscribe/${emailLogId}`;
-    mailOptions.headers['List-Unsubscribe'] = `<${unsubUrl}>`;
+    const unsubUrl = `${config.unsubscribe.baseUrl}/unsubscribe/${emailLogId}`;
+    // Create mailto link (RFC 2368)
+    const unsubEmail = `unsubscribe@${config.unsubscribe.baseUrl.replace(/^https?:\/\//, '').split('/')[0]}`;
+    const mailtoLink = `mailto:${unsubEmail}?subject=Unsubscribe:${emailLogId}`;
+    
+    // Combined List-Unsubscribe with both mailto and https (RFC 8058)
+    mailOptions.headers['List-Unsubscribe'] = `<${mailtoLink}>, <${unsubUrl}>`;
     mailOptions.headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+    
+    // Additional deliverability headers
+    mailOptions.headers['Precedence'] = 'bulk';
+    
+    logger.debug('List-Unsubscribe headers added', { emailLogId, unsubUrl });
   }
 
   // Apply DKIM signing if available
@@ -169,7 +231,60 @@ const processEmailJob = async (job) => {
     mailOptions.dkim = dkimConfig;
   }
 
-  const info = await smtp.sendMail(mailOptions);
+  let info;
+  try {
+    info = await smtp.sendMail(mailOptions);
+  } catch (smtpError) {
+    // TASK 4: SMTP Error Classification
+    const classification = classifySmtpError(smtpError);
+    
+    logger.warn('SMTP send failed - classified', {
+      emailLogId,
+      category: classification.category,
+      shouldRetry: classification.shouldRetry,
+      shouldSuppress: classification.shouldSuppress,
+      error: smtpError.message,
+    });
+
+    // If should suppress, add to suppression list
+    if (classification.shouldSuppress && recipients.length > 0) {
+      for (const email of recipients) {
+        try {
+          await suppressionRepository.add({
+            email: email.toLowerCase(),
+            reason: 'bounce',
+            source: `smtp_error:${emailLogId}`,
+          });
+          logger.info('Recipient suppressed due to permanent SMTP error', { email, emailLogId });
+        } catch (suppressErr) {
+          logger.error('Failed to suppress after SMTP error', { email, error: suppressErr.message });
+        }
+      }
+    }
+
+    // Update log with classification details
+    await emailLogRepository.updateStatus(emailLogId, {
+      status: 'failed',
+      errorMessage: `${classification.reason}: ${smtpError.message}`,
+      smtpResponse: smtpError.response || null,
+    });
+
+    // Determine if we should retry or fail permanently
+    if (classification.shouldRetry) {
+      const retryStrategy = getRetryStrategy(job.attemptsMade);
+      if (retryStrategy.shouldRetry) {
+        // Let BullMQ handle the retry
+        throw smtpError;
+      }
+    }
+
+    // Don't retry - return blocked status
+    return { 
+      status: 'failed', 
+      reason: classification.category,
+      permanent: !classification.shouldRetry,
+    };
+  }
 
   // Update log to sent
   const updated = await emailLogRepository.updateStatus(emailLogId, {
