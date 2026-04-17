@@ -1,14 +1,17 @@
 /**
  * Log Retention Cleanup Job
- * Periodically deletes email_logs older than the plan's retention period.
- * Runs on an interval (default: every 6 hours).
+ * BullMQ repeatable job that deletes email_logs older than the plan's retention period.
+ * Runs every 6 hours via BullMQ scheduler (persistent across restarts).
  */
 
+const { Queue, Worker } = require('bullmq');
+const { redisConnection } = require('../config/redis');
 const { query } = require('../config/database');
 const logger = require('../utils/logger');
 
 const DEFAULT_RETENTION_DAYS = 30;
 const BATCH_SIZE = 1000;
+const QUEUE_NAME = 'maintenanceQueue';
 
 /**
  * Delete email logs older than retentionDays for each user.
@@ -57,25 +60,49 @@ const cleanupOldLogs = async () => {
   }
 };
 
-let intervalHandle = null;
+let maintenanceQueue = null;
+let maintenanceWorker = null;
 
 /**
- * Start the log retention cleanup on a recurring interval.
- * @param {number} intervalMs - Interval in milliseconds (default: 6 hours)
+ * Start the log retention cleanup as a BullMQ repeatable job.
+ * Survives process restarts (state persisted in Redis).
  */
-const start = (intervalMs = 6 * 60 * 60 * 1000) => {
-  // Run immediately on start, then on interval
-  cleanupOldLogs().catch(() => {});
-  intervalHandle = setInterval(() => {
-    cleanupOldLogs().catch(() => {});
-  }, intervalMs);
-  logger.info('Log retention cleanup job scheduled', { intervalMs });
+const start = async () => {
+  maintenanceQueue = new Queue(QUEUE_NAME, { connection: redisConnection });
+
+  // Add repeatable job — runs every 6 hours
+  await maintenanceQueue.add('log-retention', {}, {
+    repeat: { every: 6 * 60 * 60 * 1000 },
+    jobId: 'log-retention-recurring',
+    removeOnComplete: { count: 10 },
+    removeOnFail: { count: 50 },
+  });
+
+  // Create worker to process the job
+  maintenanceWorker = new Worker(QUEUE_NAME, async (job) => {
+    if (job.name === 'log-retention') {
+      return cleanupOldLogs();
+    }
+  }, {
+    connection: redisConnection,
+    concurrency: 1,
+  });
+
+  maintenanceWorker.on('failed', (job, err) => {
+    logger.error('Maintenance job failed', { jobName: job?.name, error: err.message });
+  });
+
+  logger.info('Log retention BullMQ repeatable job scheduled (every 6 hours)');
 };
 
-const stop = () => {
-  if (intervalHandle) {
-    clearInterval(intervalHandle);
-    intervalHandle = null;
+const stop = async () => {
+  if (maintenanceWorker) {
+    await maintenanceWorker.close();
+    maintenanceWorker = null;
+  }
+  if (maintenanceQueue) {
+    await maintenanceQueue.close();
+    maintenanceQueue = null;
   }
 };
 

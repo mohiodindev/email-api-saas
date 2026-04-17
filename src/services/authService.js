@@ -7,16 +7,64 @@ const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/userRepository');
 const userPlanRepository = require('../repositories/userPlanRepository');
 const config = require('../config');
-const { generateTokenPair, verifyToken } = require("../utils/jwt");
+const { generateTokenPair, verifyToken } = require('../utils/jwt');
 const { generateToken, hashToken } = require('../utils/crypto');
 const tokenBlacklist = require('./tokenBlacklist.service');
 const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 const mailService = require('./mail.service');
+const { getSharedRedis } = require('../config/redisClient');
 
 const SALT_ROUNDS = 12;
 const VERIFICATION_TOKEN_EXPIRY_HOURS = 24;
 const RESET_TOKEN_EXPIRY_HOURS = 1;
+
+// Account lockout settings
+const MAX_FAILED_ATTEMPTS = 10;
+const LOCKOUT_DURATION_SECONDS = 15 * 60; // 15 minutes
+const FAILED_ATTEMPTS_PREFIX = 'auth:failed:';
+const LOCKOUT_PREFIX = 'auth:lockout:';
+
+/**
+ * Check if account is locked and track failed attempts.
+ */
+const isAccountLocked = async (email) => {
+  try {
+    const client = getSharedRedis();
+    const locked = await client.get(`${LOCKOUT_PREFIX}${email}`);
+    return !!locked;
+  } catch (err) {
+    logger.warn('Account lockout check failed (fail-open)', { email, error: err.message });
+    return false;
+  }
+};
+
+const recordFailedAttempt = async (email) => {
+  try {
+    const client = getSharedRedis();
+    const key = `${FAILED_ATTEMPTS_PREFIX}${email}`;
+    const attempts = await client.incr(key);
+    await client.expire(key, LOCKOUT_DURATION_SECONDS);
+
+    if (attempts >= MAX_FAILED_ATTEMPTS) {
+      await client.set(`${LOCKOUT_PREFIX}${email}`, '1', 'EX', LOCKOUT_DURATION_SECONDS);
+      await client.del(key);
+      logger.warn('Account locked due to too many failed attempts', { email, attempts });
+    }
+  } catch (err) {
+    logger.warn('Failed to record login attempt (non-fatal)', { email, error: err.message });
+  }
+};
+
+const clearFailedAttempts = async (email) => {
+  try {
+    const client = getSharedRedis();
+    await client.del(`${FAILED_ATTEMPTS_PREFIX}${email}`);
+    await client.del(`${LOCKOUT_PREFIX}${email}`);
+  } catch (err) {
+    logger.warn('Failed to clear login attempts (non-fatal)', { email, error: err.message });
+  }
+};
 
 /**
  * Register a new user
@@ -54,7 +102,9 @@ const register = async ({ name, email, password }) => {
   logger.info('User registered', { userId: user.id, email: user.email });
 
   // Send verification email (non-blocking, best-effort)
-  mailService.sendVerificationEmail(user.email, user.name, rawToken).catch(() => {});
+  mailService.sendVerificationEmail(user.email, user.name, rawToken).catch((err) => {
+    logger.warn('Verification email send failed (non-fatal)', { userId: user.id, error: err.message });
+  });
 
   return {
     user,
@@ -66,8 +116,19 @@ const register = async ({ name, email, password }) => {
  * Login user
  */
 const login = async ({ email, password }) => {
+  // Check account lockout
+  const locked = await isAccountLocked(email.toLowerCase());
+  if (locked) {
+    throw new AppError(
+      'Account temporarily locked due to too many failed login attempts. Try again in 15 minutes.',
+      429,
+      'ACCOUNT_LOCKED',
+    );
+  }
+
   const user = await userRepository.findByEmail(email);
   if (!user) {
+    await recordFailedAttempt(email.toLowerCase());
     throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
   }
 
@@ -77,8 +138,12 @@ const login = async ({ email, password }) => {
 
   const isPasswordValid = await bcrypt.compare(password, user.password_hash);
   if (!isPasswordValid) {
+    await recordFailedAttempt(email.toLowerCase());
     throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
   }
+
+  // Clear failed attempts on successful login
+  await clearFailedAttempts(email.toLowerCase());
 
   // Update last login
   await userRepository.updateLastLogin(user.id);
@@ -133,7 +198,9 @@ const forgotPassword = async (email) => {
 
   // Send password reset email if user exists (non-blocking, best-effort)
   if (user) {
-    mailService.sendPasswordResetEmail(user.email, rawToken).catch(() => {});
+    mailService.sendPasswordResetEmail(user.email, rawToken).catch((err) => {
+      logger.warn('Password reset email send failed (non-fatal)', { userId: user.id, error: err.message });
+    });
   }
 
   return user ? { resetToken: rawToken, userId: user.id } : null;

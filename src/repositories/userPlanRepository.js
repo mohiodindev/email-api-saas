@@ -56,8 +56,22 @@ const getUserPlan = async (userId) => {
   return plan;
 };
 
+/**
+ * Upgrade/change a user's plan (invalidates cache)
+ */
+const updatePlan = async (userId, newPlanId) => {
+  const result = await query(
+    'UPDATE user_plans SET plan_id = $1 WHERE user_id = $2 RETURNING *',
+    [newPlanId, userId],
+  );
+  // Invalidate cache so new plan limits take effect immediately
+  await cache.invalidateUserPlanCache(userId);
+  return result.rows[0] || null;
+};
+
 module.exports = {
   assignPlan,
   getTrialPlan,
   getUserPlan,
+  updatePlan,
 };

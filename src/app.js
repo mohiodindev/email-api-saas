@@ -1,17 +1,17 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const morgan = require('morgan');
 const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 const hpp = require('hpp');
 
 const config = require('./config');
 const routes = require('./routes');
-const setupSwagger = require("./swagger");
-const requestId = require("./middleware/requestId");
-const { errorHandler } = require("./middleware/errorHandler");
-const notFound = require("./middleware/notFound");
+const setupSwagger = require('./swagger');
+const requestId = require('./middleware/requestId');
+const { errorHandler } = require('./middleware/errorHandler');
+const notFound = require('./middleware/notFound');
+const logger = require('./utils/logger');
 
 const app = express();
 
@@ -20,7 +20,7 @@ app.use(helmet());
 app.use(requestId);
 // In production, CORS must be explicitly configured (no wildcard)
 const corsOrigin =
-  config.env === "production" && config.cors.origin === "*"
+  config.env === 'production' && config.cors.origin === '*'
     ? false // Block all cross-origin requests if wildcard in production
     : config.cors.origin;
 app.use(cors({ origin: corsOrigin, credentials: true }));
@@ -35,8 +35,8 @@ const globalLimiter = rateLimit({
   message: {
     success: false,
     error: {
-      code: "RATE_LIMIT_EXCEEDED",
-      message: "Too many requests, please try again later.",
+      code: 'RATE_LIMIT_EXCEEDED',
+      message: 'Too many requests, please try again later.',
     },
   },
 });
@@ -63,19 +63,32 @@ app.use((req, res, next) => {
 });
 
 // ─── Body Parsing ───────────────────────────────────────────────
-app.use(express.json({ limit: "10kb" }));
-app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // ─── Compression ────────────────────────────────────────────────
 app.use(compression());
 
-// ─── Request Logging ────────────────────────────────────────────
-if (config.env !== "test") {
-  app.use(morgan(config.env === "development" ? "dev" : "combined"));
+// ─── Request Logging (structured JSON via middleware) ────────────
+if (config.env !== 'test') {
+  app.use((req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+      logger.info('HTTP request', {
+        method: req.method,
+        url: req.originalUrl,
+        status: res.statusCode,
+        duration: Date.now() - start,
+        ip: req.ip,
+        requestId: req.id,
+      });
+    });
+    next();
+  });
 }
 
 // ─── Trust Proxy (for rate limiting behind reverse proxy) ───────
-app.set("trust proxy", 1);
+app.set('trust proxy', 1);
 
 // ─── API Routes ─────────────────────────────────────────────────
 
