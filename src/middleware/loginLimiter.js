@@ -19,7 +19,7 @@ const loginIpLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => !isProduction && process.env.DISABLE_RATE_LIMIT === 'true',
-  keyGenerator: (req) => rateLimit.ipKeyGenerator(req),
+  // Default keyGenerator uses req.ip which is the correct behavior
   message: {
     success: false,
     error: {
@@ -41,9 +41,12 @@ const loginEmailLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => !isProduction && process.env.DISABLE_RATE_LIMIT === 'true',
+  // Keys on email address; falls back to IP only when email is missing.
+  // Suppress IPv6 validation since email is the primary key.
+  validate: { keyGeneratorIpFallback: false },
   keyGenerator: (req) => {
     const email = req.body?.email;
-    return email ? email.toLowerCase().trim() : rateLimit.ipKeyGenerator(req);
+    return email ? email.toLowerCase().trim() : req.ip;
   },
   message: {
     success: false,

@@ -69,7 +69,7 @@ const validateWebhook = (req, res, next) => {
   if (!status || typeof status !== 'string') {
     errors.push({ field: 'status', message: 'Status is required.' });
   } else {
-    const validStatuses = ['delivered', 'bounced', 'failed'];
+    const validStatuses = ['delivered', 'bounced', 'failed', 'complained'];
     if (!validStatuses.includes(status)) {
       errors.push({ field: 'status', message: `Status must be one of: ${validStatuses.join(', ')}.` });
     }

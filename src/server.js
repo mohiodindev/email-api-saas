@@ -6,7 +6,7 @@ const { createEmailWorker } = require('./workers/email.worker');
 const { closeSharedRedis } = require('./config/redisClient');
 const { emailQueue } = require('./queues/emailQueue');
 const logRetentionJob = require('./jobs/logRetention.job');
-const { validateProductionConfig } = require('./config/startup');
+const { validateProductionConfig, testRedisConnection } = require('./config/startup');
 
 let emailWorker = null;
 
@@ -23,6 +23,9 @@ const server = app.listen(config.port, config.host, async () => {
 
   // Test database connection on startup
   await testConnection();
+
+  // Test Redis connection on startup
+  await testRedisConnection();
 
   // Start email worker in-process unless WORKER_STANDALONE=true
   // In production, prefer running `node src/worker.js` as a separate process

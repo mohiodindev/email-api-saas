@@ -5,36 +5,14 @@
  *
  * Redis Key Format: rate_limit:{apiKeyId}:{current_second}
  * Algorithm: Fixed-window counter per second
+ *
+ * Uses the shared Redis client to avoid connection leaks.
  */
 
-const Redis = require('ioredis');
-const { redisConnection } = require('../config/redis');
+const { getSharedRedis } = require('../config/redisClient');
 const userPlanRepository = require('../repositories/userPlanRepository');
 const { AppError } = require('./errorHandler');
 const logger = require('../utils/logger');
-
-let redis = null;
-
-/**
- * Get or create Redis client for rate limiting
- * Separate from BullMQ's connection (avoids maxRetriesPerRequest: null)
- */
-const getRedisClient = () => {
-  if (!redis) {
-    redis = new Redis({
-      host: redisConnection.host,
-      port: redisConnection.port,
-      password: redisConnection.password,
-      lazyConnect: true,
-      retryStrategy: (times) => Math.min(times * 100, 3000),
-    });
-
-    redis.on('error', (err) => {
-      logger.error('Rate limiter Redis error', { error: err.message });
-    });
-  }
-  return redis;
-};
 
 /**
  * Rate limit middleware for email sending
@@ -67,8 +45,7 @@ const rateLimitPerSecond = async (req, res, next) => {
       return next();
     }
 
-    const client = getRedisClient();
-    await client.connect().catch(() => {}); // no-op if already connected
+    const client = getSharedRedis();
 
     const currentSecond = Math.floor(Date.now() / 1000);
     const redisKey = `rate_limit:${apiKeyId}:${currentSecond}`;
@@ -113,14 +90,4 @@ const rateLimitPerSecond = async (req, res, next) => {
   }
 };
 
-/**
- * Close Redis connection (for graceful shutdown)
- */
-const closeRateLimiter = async () => {
-  if (redis) {
-    await redis.quit();
-    redis = null;
-  }
-};
-
-module.exports = { rateLimitPerSecond, closeRateLimiter };
+module.exports = { rateLimitPerSecond };

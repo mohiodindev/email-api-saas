@@ -2,9 +2,6 @@ const dotenv = require('dotenv');
 const path = require('path');
 
 dotenv.config({ path: path.join(__dirname, '../../.env') });
-console.log(
-  `Loaded environment variables from ${path.join(__dirname, "../../.env")}`,
-);
 
 const config = {
   env: process.env.NODE_ENV || "development",
@@ -64,6 +61,12 @@ const config = {
 
   cors: {
     origin: process.env.CORS_ORIGIN || "*",
+  },
+
+  admin: {
+    secret: process.env.ADMIN_SECRET,
+    jwtSecret: process.env.ADMIN_JWT_SECRET || 'change-me-admin-jwt-secret-32chars',
+    jwtExpiresIn: process.env.ADMIN_JWT_EXPIRES_IN || '4h',
   },
 
   log: {

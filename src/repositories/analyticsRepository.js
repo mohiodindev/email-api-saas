@@ -227,7 +227,7 @@ const updateEmailStatus = async (messageId, { status, smtpResponse, errorMessage
   const result = await query(
     `UPDATE email_logs SET ${setClauses.join(', ')}
      WHERE message_id = $${paramIndex}
-     RETURNING id, status, message_id, from_email, to_email`,
+     RETURNING id, user_id, status, message_id, from_email, to_email`,
     [...values, messageId],
   );
 

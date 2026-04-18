@@ -204,6 +204,29 @@ const refreshToken = async (token) => {
 };
 
 /**
+ * Logout — blacklist the refresh token so it can't be reused
+ */
+const logout = async (token) => {
+  if (!token) {
+    throw new AppError('Refresh token is required.', 400, 'VALIDATION_ERROR');
+  }
+
+  let decoded;
+  try {
+    decoded = verifyToken(token, config.jwt.refreshSecret);
+  } catch (err) {
+    // Token is invalid or expired — effectively already logged out
+    logger.info('Logout with invalid/expired token — no action needed');
+    return;
+  }
+
+  if (decoded.jti && decoded.exp) {
+    await tokenBlacklist.blacklist(decoded.jti, decoded.exp);
+    logger.info('User logged out — refresh token blacklisted', { userId: decoded.id, jti: decoded.jti });
+  }
+};
+
+/**
  * Get current user profile
  */
 const getProfile = async (userId) => {
@@ -238,5 +261,6 @@ module.exports = {
   forgotPassword,
   resetPassword,
   refreshToken,
+  logout,
   getProfile,
 };
