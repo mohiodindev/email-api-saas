@@ -28,7 +28,7 @@ const getStripe = () => {
         'BILLING_NOT_CONFIGURED',
       );
     }
-    // eslint-disable-next-line global-require
+     
     stripe = require('stripe')(key);
   }
   return stripe;
@@ -38,7 +38,7 @@ const getStripe = () => {
 
 const getOrCreateCustomer = async (user) => {
   let customer = await billingRepo.findCustomerByUserId(user.id);
-  if (customer) return customer;
+  if (customer) {return customer;}
 
   const stripeClient = getStripe();
   const stripeCustomer = await stripeClient.customers.create({
@@ -64,7 +64,7 @@ const getOrCreateCustomer = async (user) => {
 // ── Subscription Management ──────────────────────────────────
 
 const createCheckoutSession = async (user, { priceId, successUrl, cancelUrl }) => {
-  if (!priceId) throw new AppError('priceId is required.', 400, 'VALIDATION_ERROR');
+  if (!priceId) {throw new AppError('priceId is required.', 400, 'VALIDATION_ERROR');}
 
   const stripeClient = getStripe();
   const customer = await getOrCreateCustomer(user);
@@ -101,7 +101,7 @@ const createPortalSession = async (user, { returnUrl }) => {
 
 const getSubscription = async (userId) => {
   const sub = await billingRepo.findActiveSubscription(userId);
-  if (!sub) return null;
+  if (!sub) {return null;}
   return sub;
 };
 

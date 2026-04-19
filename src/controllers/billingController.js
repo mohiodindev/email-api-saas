@@ -20,7 +20,7 @@ const { AppError } = require('../middleware/errorHandler');
 const createCheckout = async (req, res, next) => {
   try {
     const { priceId, successUrl, cancelUrl } = req.body;
-    if (!priceId) throw new AppError('priceId is required.', 400, 'VALIDATION_ERROR');
+    if (!priceId) {throw new AppError('priceId is required.', 400, 'VALIDATION_ERROR');}
     const result = await billingService.createCheckoutSession(req.user, {
       priceId, successUrl, cancelUrl,
     });

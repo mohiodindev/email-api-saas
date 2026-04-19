@@ -70,9 +70,9 @@ const updateOrg = async (id, fields) => {
   if (fields.is_active !== undefined) { sets.push(`is_active = $${idx++}`); values.push(fields.is_active); }
   if (fields.metadata !== undefined) { sets.push(`metadata = $${idx++}::jsonb`); values.push(JSON.stringify(fields.metadata)); }
 
-  if (sets.length === 0) return findOrgById(id);
+  if (sets.length === 0) {return findOrgById(id);}
 
-  sets.push(`updated_at = NOW()`);
+  sets.push('updated_at = NOW()');
   values.push(id);
 
   const result = await query(

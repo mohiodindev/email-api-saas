@@ -49,20 +49,20 @@ const MX_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
  * Check email syntax (RFC 5322 simplified).
  */
 const checkSyntax = (email) => {
-  if (!email || typeof email !== 'string') return { valid: false, reason: 'Email is required' };
-  if (email.length > 254) return { valid: false, reason: 'Email exceeds 254 characters' };
+  if (!email || typeof email !== 'string') {return { valid: false, reason: 'Email is required' };}
+  if (email.length > 254) {return { valid: false, reason: 'Email exceeds 254 characters' };}
 
   const parts = email.split('@');
-  if (parts.length !== 2) return { valid: false, reason: 'Invalid email format' };
+  if (parts.length !== 2) {return { valid: false, reason: 'Invalid email format' };}
 
   const [localPart, domain] = parts;
-  if (!localPart || localPart.length > 64) return { valid: false, reason: 'Local part exceeds 64 characters' };
-  if (!domain || domain.length > 253) return { valid: false, reason: 'Domain exceeds 253 characters' };
+  if (!localPart || localPart.length > 64) {return { valid: false, reason: 'Local part exceeds 64 characters' };}
+  if (!domain || domain.length > 253) {return { valid: false, reason: 'Domain exceeds 253 characters' };}
 
-  if (!EMAIL_REGEX.test(email)) return { valid: false, reason: 'Invalid email format' };
+  if (!EMAIL_REGEX.test(email)) {return { valid: false, reason: 'Invalid email format' };}
 
   // Check domain has at least one dot (TLD required)
-  if (!domain.includes('.')) return { valid: false, reason: 'Domain must have a TLD' };
+  if (!domain.includes('.')) {return { valid: false, reason: 'Domain must have a TLD' };}
 
   return { valid: true };
 };

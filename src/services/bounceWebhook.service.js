@@ -135,7 +135,7 @@ const parseMailgunEvents = (body) => {
  * Uses the public key from SENDGRID_WEBHOOK_VERIFICATION_KEY env var.
  */
 const verifySendGridSignature = (publicKey, payload, signature, timestamp) => {
-  if (!publicKey || !signature || !timestamp) return false;
+  if (!publicKey || !signature || !timestamp) {return false;}
   try {
     const timestampPayload = timestamp + payload;
     const decodedSignature = Buffer.from(signature, 'base64');
@@ -152,7 +152,7 @@ const verifySendGridSignature = (publicKey, payload, signature, timestamp) => {
  * Uses MAILGUN_WEBHOOK_SIGNING_KEY env var.
  */
 const verifyMailgunSignature = (signingKey, timestamp, token, signature) => {
-  if (!signingKey || !signature) return false;
+  if (!signingKey || !signature) {return false;}
   try {
     const encodedToken = crypto
       .createHmac('sha256', signingKey)

@@ -26,7 +26,7 @@ const { AppError } = require('../middleware/errorHandler');
 const create = async (req, res, next) => {
   try {
     const { name } = req.body;
-    if (!name) throw new AppError('name is required.', 400, 'VALIDATION_ERROR');
+    if (!name) {throw new AppError('name is required.', 400, 'VALIDATION_ERROR');}
     const org = await orgService.createOrganization({ userId: req.user.id, name });
     res.status(201).json({ success: true, data: org });
   } catch (err) { next(err); }
@@ -73,7 +73,7 @@ const listMembers = async (req, res, next) => {
 const updateMemberRole = async (req, res, next) => {
   try {
     const { role } = req.body;
-    if (!role) throw new AppError('role is required.', 400, 'VALIDATION_ERROR');
+    if (!role) {throw new AppError('role is required.', 400, 'VALIDATION_ERROR');}
     const member = await orgService.updateMemberRole(
       req.params.orgId, req.user.id, req.params.userId, role,
     );
@@ -93,7 +93,7 @@ const removeMember = async (req, res, next) => {
 const invite = async (req, res, next) => {
   try {
     const { email, role } = req.body;
-    if (!email) throw new AppError('email is required.', 400, 'VALIDATION_ERROR');
+    if (!email) {throw new AppError('email is required.', 400, 'VALIDATION_ERROR');}
     const result = await orgService.inviteMember(req.params.orgId, req.user.id, { email, role });
     res.status(201).json({
       success: true,
@@ -123,7 +123,7 @@ const revokeInvitation = async (req, res, next) => {
 const acceptInvitation = async (req, res, next) => {
   try {
     const { token } = req.body;
-    if (!token) throw new AppError('token is required.', 400, 'VALIDATION_ERROR');
+    if (!token) {throw new AppError('token is required.', 400, 'VALIDATION_ERROR');}
     const invitation = await orgService.acceptInvitation(token, req.user.id);
     res.json({
       success: true,

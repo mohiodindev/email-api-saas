@@ -4,7 +4,7 @@
  * Data access for billing_customers, subscriptions, invoices, usage_records.
  */
 
-const { query, getClient } = require('../config/database');
+const { query } = require('../config/database');
 
 // ── Billing Customers ────────────────────────────────────────
 
@@ -101,7 +101,7 @@ const updateSubscription = async (stripeSubscriptionId, fields) => {
   if (fields.canceledAt !== undefined) { sets.push(`canceled_at = $${idx++}`); values.push(fields.canceledAt); }
   if (fields.metadata !== undefined) { sets.push(`metadata = $${idx++}::jsonb`); values.push(JSON.stringify(fields.metadata)); }
 
-  if (sets.length === 0) return findSubscriptionByStripeId(stripeSubscriptionId);
+  if (sets.length === 0) {return findSubscriptionByStripeId(stripeSubscriptionId);}
 
   sets.push('updated_at = NOW()');
   values.push(stripeSubscriptionId);
