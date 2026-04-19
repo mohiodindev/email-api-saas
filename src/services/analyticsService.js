@@ -204,7 +204,7 @@ const processWebhook = async ({ messageId, status, smtpResponse, errorMessage, e
           email, 
           messageId, 
           userId: updated.user_id,
-          reason: 'Feedback loop complaint - irreversible'
+          reason: 'Feedback loop complaint - irreversible',
         });
       } catch (err) {
         logger.error('Failed to suppress complained email', { email, error: err.message });

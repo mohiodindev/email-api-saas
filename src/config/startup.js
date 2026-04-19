@@ -80,6 +80,15 @@ const validateProductionConfig = () => {
     errors.push('DB_HOST is not configured');
   }
 
+  // --- DKIM Encryption Key ---
+  if (process.env.DKIM_ENCRYPTION_KEY) {
+    if (process.env.DKIM_ENCRYPTION_KEY.length < 32) {
+      errors.push('DKIM_ENCRYPTION_KEY must be at least 32 characters long');
+    }
+  } else if (isProduction) {
+    warnings.push('DKIM_ENCRYPTION_KEY not set — DKIM private keys will be stored unencrypted');
+  }
+
   // --- CORS ---
   if (isProduction && config.cors.origin === '*') {
     warnings.push('CORS_ORIGIN is set to wildcard (*) — restrict this in production');

@@ -38,7 +38,7 @@ const requireActivePlan = async (req, res, next) => {
       throw new AppError(
         'Authentication required.',
         401,
-        'AUTH_REQUIRED'
+        'AUTH_REQUIRED',
       );
     }
 
@@ -56,7 +56,7 @@ const requireActivePlan = async (req, res, next) => {
       throw new AppError(
         'Unable to verify subscription status. Please try again.',
         503,
-        'PLAN_VERIFICATION_FAILED'
+        'PLAN_VERIFICATION_FAILED',
       );
     }
 
@@ -69,7 +69,7 @@ const requireActivePlan = async (req, res, next) => {
       throw new AppError(
         'No subscription plan found. Please upgrade your account.',
         403,
-        'NO_PLAN_ASSIGNED'
+        'NO_PLAN_ASSIGNED',
       );
     }
 
@@ -85,7 +85,7 @@ const requireActivePlan = async (req, res, next) => {
       throw new AppError(
         'Your subscription has expired. Please renew to continue.',
         403,
-        'PLAN_EXPIRED'
+        'PLAN_EXPIRED',
       );
     }
 
@@ -112,7 +112,7 @@ const requireActivePlanForApiKey = async (req, res, next) => {
       throw new AppError(
         'Invalid API key authentication.',
         401,
-        'INVALID_API_KEY_AUTH'
+        'INVALID_API_KEY_AUTH',
       );
     }
 
@@ -130,7 +130,7 @@ const requireActivePlanForApiKey = async (req, res, next) => {
       throw new AppError(
         'Unable to verify subscription status. Please try again.',
         503,
-        'PLAN_VERIFICATION_FAILED'
+        'PLAN_VERIFICATION_FAILED',
       );
     }
 
@@ -144,7 +144,7 @@ const requireActivePlanForApiKey = async (req, res, next) => {
       throw new AppError(
         'No subscription plan found. Please upgrade your account.',
         403,
-        'NO_PLAN_ASSIGNED'
+        'NO_PLAN_ASSIGNED',
       );
     }
 
@@ -161,7 +161,7 @@ const requireActivePlanForApiKey = async (req, res, next) => {
       throw new AppError(
         'Your subscription has expired. Please renew to continue.',
         403,
-        'PLAN_EXPIRED'
+        'PLAN_EXPIRED',
       );
     }
 

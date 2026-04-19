@@ -7,7 +7,8 @@
  */
 
 const suppressionRepository = require('../repositories/suppressionRepository');
-const emailLogRepository = require('../repositories/emailLogRepository');
+// emailLogRepository available for future bounce-to-log correlation
+// const emailLogRepository = require('../repositories/emailLogRepository');
 const logger = require('../utils/logger');
 
 // Hard bounce patterns - permanent failures
@@ -170,7 +171,7 @@ const processBounceBatch = async (bounces) => {
  * @param {string} email - Email to check
  * @param {number} softBounceThreshold - Max soft bounces before suppression
  */
-const shouldSuppress = async (email, softBounceThreshold = MAX_SOFT_BOUNCE_RETRIES) => {
+const shouldSuppress = async (email, _softBounceThreshold = MAX_SOFT_BOUNCE_RETRIES) => {
   // Check if already suppressed
   const existing = await suppressionRepository.isSuppressed(email);
   if (existing) {

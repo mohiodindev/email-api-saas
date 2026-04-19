@@ -159,8 +159,18 @@ const processEmailJob = async (job) => {
     }
   }
 
-  // --- Suppression Check ---
+  // --- Populate email_recipients junction table ---
   const recipients = Array.isArray(to) ? to : [to];
+  try {
+    await emailLogRepository.createRecipients(emailLogId, recipients);
+  } catch (recipientErr) {
+    logger.warn('Failed to create email_recipients entries (non-fatal)', {
+      emailLogId,
+      error: recipientErr.message,
+    });
+  }
+
+  // --- Suppression Check ---
   const suppressedEntries = await suppressionRepository.findSuppressed(recipients);
 
   if (suppressedEntries.length > 0) {
@@ -289,6 +299,13 @@ const processEmailJob = async (job) => {
     smtpResponse: info.response || null,
     messageId: info.messageId || null,
   });
+
+  // Update per-recipient status to sent
+  for (const recipientEmail of recipients) {
+    emailLogRepository.updateRecipientStatus(emailLogId, recipientEmail, { status: 'sent' }).catch((err) => {
+      logger.warn('Failed to update recipient status (non-fatal)', { emailLogId, email: recipientEmail, error: err.message });
+    });
+  }
 
   logger.info('Email sent by worker', {
     jobId: job.id,

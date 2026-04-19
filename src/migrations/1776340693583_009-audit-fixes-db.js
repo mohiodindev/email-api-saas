@@ -1,18 +1,7 @@
 /**
- * @type {import('node-pg-migrate').ColumnDefinitions | undefined}
+ * Auto-generated empty migration stub (superseded by 009_audit-fixes-db.js)
  */
-export const shorthands = undefined;
 
-/**
- * @param pgm {import('node-pg-migrate').MigrationBuilder}
- * @param run {() => void | undefined}
- * @returns {Promise<void> | void}
- */
-export const up = (pgm) => {};
+exports.up = () => {};
 
-/**
- * @param pgm {import('node-pg-migrate').MigrationBuilder}
- * @param run {() => void | undefined}
- * @returns {Promise<void> | void}
- */
-export const down = (pgm) => {};
+exports.down = () => {};

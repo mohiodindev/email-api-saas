@@ -33,7 +33,7 @@ const sendEmail = async ({ userId, domainId, domainName, apiKeyId, from, to, sub
     throw new AppError(
       'Your subscription has expired. Please renew to send emails.',
       403,
-      'PLAN_EXPIRED'
+      'PLAN_EXPIRED',
     );
   }
 

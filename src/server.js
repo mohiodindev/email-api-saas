@@ -36,8 +36,10 @@ const server = app.listen(config.port, config.host, async () => {
     logger.info('Worker standalone mode — worker not started in API process');
   }
 
-  // Start log retention cleanup job (runs every 6 hours)
-  logRetentionJob.start();
+  // Start log retention cleanup job (BullMQ repeatable, every 6 hours)
+  logRetentionJob.start().catch((err) => {
+    logger.warn('Failed to start log retention job (non-fatal)', { error: err.message });
+  });
 });
 
 // ─── Graceful Shutdown ──────────────────────────────────────────
@@ -60,7 +62,7 @@ const gracefulShutdown = (signal) => {
     await closeSharedRedis();
 
     // Stop log retention job
-    logRetentionJob.stop();
+    await logRetentionJob.stop();
 
     // Close BullMQ queue
     await emailQueue.close();

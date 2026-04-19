@@ -106,7 +106,7 @@ const PATTERNS = {
  * Match error against pattern list
  */
 const matchesPattern = (errorMessage, patterns) => {
-  if (!errorMessage) return false;
+  if (!errorMessage) {return false;}
   const msg = errorMessage.toLowerCase();
   return patterns.some((pattern) => pattern.test(msg));
 };

@@ -127,9 +127,68 @@ const getMonthlyCount = async (userId) => {
   return parseInt(result.rows[0].count, 10);
 };
 
+/**
+ * Create email_recipients entries for per-recipient tracking
+ */
+const createRecipients = async (emailLogId, recipients) => {
+  if (!recipients || recipients.length === 0) {return [];}
+
+  const values = [];
+  const placeholders = [];
+  let paramIndex = 1;
+
+  for (const email of recipients) {
+    placeholders.push(`($${paramIndex}, $${paramIndex + 1})`);
+    values.push(emailLogId, email.toLowerCase());
+    paramIndex += 2;
+  }
+
+  const result = await query(
+    `INSERT INTO email_recipients (email_log_id, email)
+     VALUES ${placeholders.join(', ')}
+     RETURNING id, email_log_id, email, status`,
+    values,
+  );
+  return result.rows;
+};
+
+/**
+ * Update recipient status after send/bounce
+ */
+const updateRecipientStatus = async (emailLogId, email, { status, errorMessage }) => {
+  const timestampField = {
+    delivered: 'delivered_at',
+    bounced: 'bounced_at',
+  }[status];
+
+  const setClauses = ['status = $1'];
+  const vals = [status];
+  let idx = 2;
+
+  if (errorMessage) {
+    setClauses.push(`error_message = $${idx}`);
+    vals.push(errorMessage);
+    idx++;
+  }
+
+  if (timestampField) {
+    setClauses.push(`${timestampField} = NOW()`);
+  }
+
+  const result = await query(
+    `UPDATE email_recipients SET ${setClauses.join(', ')}
+     WHERE email_log_id = $${idx} AND email = $${idx + 1}
+     RETURNING *`,
+    [...vals, emailLogId, email.toLowerCase()],
+  );
+  return result.rows[0] || null;
+};
+
 module.exports = {
   create,
+  createRecipients,
   updateStatus,
+  updateRecipientStatus,
   findById,
   findByIdAndUserId,
   findAllByUserId,
