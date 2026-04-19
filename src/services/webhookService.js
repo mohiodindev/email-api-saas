@@ -14,7 +14,7 @@ const logger = require('../utils/logger');
 
 const sanitize = (wh) => {
   if (!wh) {return null;}
-  const { secret, ...rest } = wh;
+  const { secret: _sec, ...rest } = wh; // eslint-disable-line no-unused-vars
   return { ...rest, secret: null }; // never leak the encrypted blob
 };
 

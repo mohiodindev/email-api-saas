@@ -22,7 +22,7 @@ const MIN_PASSWORD_LEN = 10;
 
 const sanitize = (mbx) => {
   if (!mbx) {return null;}
-  const { password_hash: _ph, ...rest } = mbx;
+  const { password_hash: _unusedHash, ...rest } = mbx; // eslint-disable-line no-unused-vars
   return rest;
 };
 

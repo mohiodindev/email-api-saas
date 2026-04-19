@@ -457,7 +457,7 @@ const start = async () => {
     } else {
       // Unix socket — remove stale socket before bind
       const fs = require('fs');
-      try { fs.unlinkSync(LMTP_SOCKET_PATH); } catch (_) { /* ignore */ }
+      try { fs.unlinkSync(LMTP_SOCKET_PATH); } catch { /* ignore */ }
       server.listen(LMTP_SOCKET_PATH, onListening);
     }
   });

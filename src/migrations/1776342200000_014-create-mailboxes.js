@@ -171,12 +171,12 @@ exports.up = (pgm) => {
     folder: {
       type: 'mailbox_message_folder',
       notNull: true,
-      default: "'inbox'",
+      default: pgm.func("'inbox'"),
     },
     status: {
       type: 'mailbox_message_status',
       notNull: true,
-      default: "'received'",
+      default: pgm.func("'received'"),
     },
     subject: {
       type: 'text',
@@ -213,7 +213,7 @@ exports.up = (pgm) => {
     attachments: {
       type: 'jsonb',
       notNull: true,
-      default: "'[]'::jsonb",
+      default: pgm.func("'[]'::jsonb"),
     },
     size_bytes: {
       type: 'bigint',

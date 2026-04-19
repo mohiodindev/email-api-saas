@@ -76,7 +76,7 @@ const sanitizeFilename = (name) => {
   if (!name) {return 'attachment';}
   // Keep only safe chars; limit to 128.
   return String(name)
-    .replace(/[^\w.\-]+/g, '_')
+    .replace(/[^\w.\-]+/g, '_') // eslint-disable-line no-useless-escape
     .replace(/_+/g, '_')
     .slice(0, 128) || 'attachment';
 };
