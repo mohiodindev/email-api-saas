@@ -1,0 +1,8 @@
+# /etc/postfix/pgsql-virtual-alias-maps.cf
+# Currently a stub — you can wire aliases into a future `mailbox_aliases` table.
+user     = postfix
+password = __FILL_ME_IN__
+hosts    = 127.0.0.1
+dbname   = email_api_saas
+
+query = SELECT NULL WHERE FALSE AND '%s' = ''

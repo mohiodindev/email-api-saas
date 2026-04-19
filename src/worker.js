@@ -14,33 +14,38 @@ const config = require('./config');
 const logger = require('./utils/logger');
 const { testConnection, closePool } = require('./config/database');
 const { createEmailWorker } = require('./workers/email.worker');
+const { createWebhookWorker } = require('./workers/webhook.worker');
 const rateLimiter = require('./services/rateLimiter.service');
 const quotaService = require('./services/quota.service');
 
-let worker = null;
+let emailWorker = null;
+let webhookWorker = null;
 
 const startWorker = async () => {
-  logger.info('Starting standalone email worker', {
+  logger.info('Starting standalone worker process (email + webhook)', {
     pid: process.pid,
     env: config.env,
   });
 
-  // Test database connection
   await testConnection();
 
-  // Start the worker
-  worker = createEmailWorker();
+  emailWorker = createEmailWorker();
+  webhookWorker = createWebhookWorker();
 
-  logger.info('Standalone email worker running', { pid: process.pid });
+  logger.info('Standalone worker process running', { pid: process.pid });
 };
 
 // ─── Graceful Shutdown ──────────────────────────────────────────
 const gracefulShutdown = async (signal) => {
   logger.info(`${signal} received. Shutting down worker...`);
 
-  if (worker) {
-    await worker.close();
+  if (emailWorker) {
+    await emailWorker.close();
     logger.info('Email worker closed');
+  }
+  if (webhookWorker) {
+    await webhookWorker.close();
+    logger.info('Webhook worker closed');
   }
 
   // Close Redis connections

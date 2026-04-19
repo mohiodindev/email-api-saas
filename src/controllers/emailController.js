@@ -8,7 +8,7 @@ const { success, created } = require('../utils/response');
 
 const sendEmail = async (req, res, next) => {
   try {
-    const { from, to, subject, text, html } = req.body;
+    const { from, to, subject, text, html, mailboxId } = req.body;
     const { userId, domainId, domainName, id: apiKeyId } = req.apiKey;
 
     const result = await emailService.sendEmail({
@@ -16,6 +16,7 @@ const sendEmail = async (req, res, next) => {
       domainId,
       domainName,
       apiKeyId,
+      mailboxId: mailboxId || null,
       from,
       to,
       subject,
@@ -25,6 +26,38 @@ const sendEmail = async (req, res, next) => {
 
     return created(res, {
       message: 'Email queued for delivery.',
+      emailLog: {
+        id: result.emailLog.id,
+        status: result.emailLog.status,
+      },
+      jobId: result.jobId,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Send from a mailbox identity (JWT-authenticated, not API-key).
+ * Route: POST /api/v1/mailboxes/:id/send
+ */
+const sendFromMailbox = async (req, res, next) => {
+  try {
+    const { to, subject, text, html } = req.body;
+    const mailboxId = req.params.id;
+
+    const result = await emailService.sendEmail({
+      userId: req.user.id,
+      mailboxId,
+      from: req.body.from, // validated to equal mailbox email inside service
+      to,
+      subject,
+      text,
+      html,
+    });
+
+    return created(res, {
+      message: 'Email queued for delivery via mailbox identity.',
       emailLog: {
         id: result.emailLog.id,
         status: result.emailLog.status,
@@ -71,6 +104,7 @@ const listEmailLogs = async (req, res, next) => {
 
 module.exports = {
   sendEmail,
+  sendFromMailbox,
   getEmailLog,
   listEmailLogs,
 };

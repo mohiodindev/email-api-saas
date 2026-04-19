@@ -1,0 +1,14 @@
+# /etc/postfix/pgsql-virtual-mailbox-domains.cf
+# Returns a domain name if at least one active+verified mailbox exists under it.
+user     = postfix
+password = __FILL_ME_IN__
+hosts    = 127.0.0.1
+dbname   = email_api_saas
+
+query = SELECT DISTINCT d.domain_name
+        FROM domains d
+        JOIN mailboxes m ON m.domain_id = d.id
+        WHERE d.is_verified = true
+          AND d.is_active   = true
+          AND m.is_active   = true
+          AND d.domain_name = '%s'

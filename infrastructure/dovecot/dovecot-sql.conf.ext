@@ -1,0 +1,41 @@
+# /etc/dovecot/dovecot-sql.conf.ext
+#
+# Dovecot -> Postgres authentication for email-api-saas mailboxes.
+#
+# bcrypt hashes in the `password_hash` column are compatible with Dovecot's
+# BLF-CRYPT scheme. Dovecot auto-detects the $2a$/$2b$ prefix.
+
+driver = pgsql
+connect = host=127.0.0.1 dbname=email_api_saas user=dovecot password=__FILL_ME_IN__
+
+default_pass_scheme = BLF-CRYPT
+
+# Authenticate user. `user` column must return <local>@<domain> canonical form.
+password_query = \
+  SELECT m.email AS user, \
+         m.password_hash AS password \
+  FROM mailboxes m \
+  JOIN domains d ON d.id = m.domain_id \
+  WHERE m.email = '%u' \
+    AND m.is_active = true \
+    AND d.is_verified = true \
+    AND d.is_active = true
+
+# Lookup user storage + quota. Single system uid/gid (vmail), per-user home.
+user_query = \
+  SELECT '/var/mail/vmail/' || split_part(m.email, '@', 2) || '/' || split_part(m.email, '@', 1) AS home, \
+         5000 AS uid, \
+         5000 AS gid, \
+         'maildir:storage=' || (m.quota_mb * 1024) AS quota_rule \
+  FROM mailboxes m \
+  JOIN domains d ON d.id = m.domain_id \
+  WHERE m.email = '%u' \
+    AND m.is_active = true \
+    AND d.is_verified = true
+
+# Iterate all users (for doveadm / quota warnings)
+iterate_query = \
+  SELECT m.email AS user \
+  FROM mailboxes m \
+  JOIN domains d ON d.id = m.domain_id \
+  WHERE m.is_active = true AND d.is_verified = true

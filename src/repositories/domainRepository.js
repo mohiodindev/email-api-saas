@@ -89,6 +89,47 @@ const updateDnsStatus = async (id, { spfStatus, dkimStatus, dmarcStatus }) => {
   return result.rows[0] || null;
 };
 
+/**
+ * Return every verified + active domain row. Used by the daily DNS-check
+ * job to find candidates for re-verification.
+ */
+const findAllVerifiedActive = async () => {
+  const result = await query(
+    `SELECT id, user_id, domain_name, verification_token, is_verified, is_active,
+            spf_record, spf_status, dkim_record, dkim_selector, dkim_status,
+            dmarc_record, dmarc_status, last_checked_at, verified_at
+     FROM domains
+     WHERE is_verified = true AND is_active = true
+     ORDER BY last_checked_at ASC NULLS FIRST`,
+  );
+  return result.rows;
+};
+
+/**
+ * Revoke an active domain's verification. Called by the scheduled DNS check
+ * when DKIM (or all three records) no longer resolve correctly. Setting
+ * `is_verified = false` suspends mailbox-identity sends immediately
+ * (emailService.resolveIdentity checks this). We also flip `verification_status`
+ * to 'failed' and record the latest DNS statuses so the admin UI reflects why.
+ */
+const revokeVerification = async (id, { spfStatus, dkimStatus, dmarcStatus }) => {
+  const result = await query(
+    `UPDATE domains
+     SET is_verified        = false,
+         verification_status = 'failed',
+         spf_status          = $1,
+         dkim_status         = $2,
+         dmarc_status        = $3,
+         last_checked_at     = NOW(),
+         updated_at          = NOW()
+     WHERE id = $4
+     RETURNING id, user_id, domain_name, is_verified, verification_status,
+               spf_status, dkim_status, dmarc_status, last_checked_at`,
+    [spfStatus, dkimStatus, dmarcStatus, id],
+  );
+  return result.rows[0] || null;
+};
+
 const deactivate = async (id, userId) => {
   const result = await query(
     `UPDATE domains
@@ -122,6 +163,8 @@ module.exports = {
   countByUserId,
   verify,
   updateDnsStatus,
+  revokeVerification,
+  findAllVerifiedActive,
   deactivate,
   getDomainWithVerificationToken,
 };

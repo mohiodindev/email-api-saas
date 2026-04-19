@@ -1,113 +1,76 @@
-# ============================================================
-# Postfix main.cf — Production Email API SaaS SMTP Server
-# ============================================================
-# IMPORTANT: Replace "yourdomain.com" and "mail.yourdomain.com"
-# with your actual domain before deploying to production.
-# ============================================================
+# ================================================================
+# Postfix main.cf — email-api-saas inbound relay
+#
+# Purpose: accept mail for hosted domains and hand it off to the
+#          Node.js LMTP service which stores it in mailbox_messages.
+#
+# Install:
+#   1. cp infrastructure/postfix/main.cf  /etc/postfix/main.cf
+#   2. cp infrastructure/postfix/master.cf /etc/postfix/master.cf
+#   3. cp infrastructure/postfix/pgsql-*.cf /etc/postfix/
+#   4. Edit the pgsql-*.cf files: set DB host / user / password / dbname
+#   5. chmod 640 /etc/postfix/pgsql-*.cf && chgrp postfix /etc/postfix/pgsql-*.cf
+#   6. mkdir -p /var/run/email-api && chown nodeuser:postfix /var/run/email-api
+#   7. systemctl restart postfix
+# ================================================================
 
-# --- General Settings ---
-smtpd_banner = $myhostname ESMTP
-biff = no
-append_dot_mydomain = no
-readme_directory = no
-compatibility_level = 3.6
-
-# --- Hostname & Domain ---
-myhostname = mail.yourdomain.com
-mydomain = yourdomain.com
-myorigin = $mydomain
-mydestination = $myhostname, localhost.$mydomain, localhost
-mynetworks = 127.0.0.0/8 [::ffff:127.0.0.0]/104 [::1]/128
-
-# --- Mailbox ---
-mailbox_size_limit = 0
-recipient_delimiter = +
+# --- Basic identity ---
+myhostname = mail.example.com
+myorigin = $myhostname
+mydestination =
 inet_interfaces = all
 inet_protocols = ipv4
+smtputf8_enable = yes
 
-# --- TLS (Outbound — Opportunistic) ---
-smtp_tls_security_level = may
-smtp_tls_loglevel = 1
-smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+# --- Message size / mailbox limits ---
+message_size_limit = 36700160   # 35 MB (must be >= LMTP_MAX_SIZE in inboundEmail.service.js)
+mailbox_size_limit = 0
 
-# --- TLS (Inbound — Let's Encrypt) ---
-# Production: install certbot and run:
-#   sudo certbot certonly --standalone -d mail.yourdomain.com
-# Then use:
-#   smtpd_tls_cert_file = /etc/letsencrypt/live/mail.yourdomain.com/fullchain.pem
-#   smtpd_tls_key_file = /etc/letsencrypt/live/mail.yourdomain.com/privkey.pem
-#
-# Development (self-signed):
-smtpd_tls_cert_file = /etc/ssl/postfix/smtp.crt
-smtpd_tls_key_file = /etc/ssl/postfix/smtp.key
-
-smtpd_tls_security_level = may
-smtpd_tls_auth_only = yes
-smtpd_tls_loglevel = 1
-smtpd_tls_received_header = yes
-smtpd_tls_session_cache_database = btree:${data_directory}/smtpd_scache
-smtpd_tls_session_cache_timeout = 3600s
-smtpd_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtpd_tls_mandatory_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
-smtpd_tls_mandatory_ciphers = high
-tls_preempt_cipherlist = yes
-
-# --- SASL Authentication (via Dovecot) ---
-smtpd_sasl_type = dovecot
-smtpd_sasl_path = private/auth
-smtpd_sasl_auth_enable = yes
-smtpd_sasl_security_options = noanonymous
-smtpd_sasl_local_domain = $myhostname
-broken_sasl_auth_clients = yes
-
-# --- Relay Restrictions (PREVENT OPEN RELAY) ---
-smtpd_relay_restrictions =
-    permit_mynetworks,
-    permit_sasl_authenticated,
-    reject_unauth_destination
-
+# --- Recipient restrictions (anti-backscatter) ---
 smtpd_recipient_restrictions =
     permit_mynetworks,
-    permit_sasl_authenticated,
-    reject_unauth_destination,
-    reject_invalid_hostname,
-    reject_non_fqdn_hostname,
-    reject_non_fqdn_sender,
     reject_non_fqdn_recipient,
-    reject_unknown_sender_domain,
     reject_unknown_recipient_domain,
-    reject_rbl_client zen.spamhaus.org,
-    reject_rbl_client bl.spamcop.net
-
-smtpd_sender_restrictions =
-    permit_mynetworks,
-    permit_sasl_authenticated,
-    reject_non_fqdn_sender,
-    reject_unknown_sender_domain
+    reject_unauth_destination,
+    check_recipient_access pgsql:/etc/postfix/pgsql-virtual-mailbox-maps.cf,
+    reject
 
 smtpd_helo_required = yes
 smtpd_helo_restrictions =
     permit_mynetworks,
-    permit_sasl_authenticated,
     reject_invalid_helo_hostname,
     reject_non_fqdn_helo_hostname
 
-# --- OpenDKIM Integration ---
-milter_default_action = accept
-milter_protocol = 6
-smtpd_milters = inet:127.0.0.1:12301
-non_smtpd_milters = inet:127.0.0.1:12301
+smtpd_sender_restrictions =
+    permit_mynetworks,
+    reject_non_fqdn_sender,
+    reject_unknown_sender_domain
 
-# --- Message Size Limit (25MB) ---
-message_size_limit = 26214400
+# --- TLS (inbound) ---
+smtpd_tls_cert_file = /etc/letsencrypt/live/mail.example.com/fullchain.pem
+smtpd_tls_key_file  = /etc/letsencrypt/live/mail.example.com/privkey.pem
+smtpd_tls_security_level = may
+smtpd_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
+smtpd_tls_mandatory_ciphers = high
+tls_preempt_cipherlist = yes
 
-# --- Queue Settings ---
-maximal_queue_lifetime = 5d
-bounce_queue_lifetime = 1d
+# --- Virtual domains (sourced from our Postgres) ---
+virtual_mailbox_domains = pgsql:/etc/postfix/pgsql-virtual-mailbox-domains.cf
+virtual_mailbox_maps    = pgsql:/etc/postfix/pgsql-virtual-mailbox-maps.cf
+virtual_alias_maps      = pgsql:/etc/postfix/pgsql-virtual-alias-maps.cf
 
-# --- Logging ---
-maillog_file = /var/log/mail.log
+# --- Hand delivery to the Node.js LMTP service ---
+# The Node service creates /var/run/email-api/lmtp.sock at startup.
+virtual_transport = lmtp:unix:/var/run/email-api/lmtp.sock
+lmtp_destination_recipient_limit = 50
+lmtp_destination_concurrency_limit = 10
 
-# --- Alias Maps ---
-alias_maps = hash:/etc/aliases
-alias_database = hash:/etc/aliases
+# --- Logging / queue tuning ---
+maximal_queue_lifetime = 1d
+bounce_queue_lifetime  = 1d
+delay_warning_time     = 4h
+
+# --- Opendkim / SPF  (optional – configured via smtpd_milters if you use them) ---
+# milter_default_action = accept
+# smtpd_milters = inet:localhost:8891, inet:localhost:8893
+# non_smtpd_milters = $smtpd_milters

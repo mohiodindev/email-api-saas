@@ -10,7 +10,13 @@ const VALID_STATUSES = ['queued', 'sent', 'delivered', 'bounced', 'failed'];
 
 const validateSendEmail = (req, res, next) => {
   const errors = [];
-  const { from, to, subject, text, html } = req.body;
+  const { from, to, subject, text, html, mailboxId } = req.body;
+
+  if (mailboxId !== undefined && mailboxId !== null) {
+    if (typeof mailboxId !== 'string' || !UUID_REGEX.test(mailboxId)) {
+      errors.push({ field: 'mailboxId', message: '"mailboxId" must be a valid UUID when provided.' });
+    }
+  }
 
   // Validate "from" email
   if (!from || typeof from !== 'string') {

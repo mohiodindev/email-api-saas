@@ -4,6 +4,9 @@ const domainRoutes = require('./domains');
 const apiKeyRoutes = require('./apiKeys');
 const emailRoutes = require('./emails');
 const analyticsRoutes = require('./analytics');
+const webhookRoutes = require('./webhooks');
+const mailboxRoutes = require('./mailboxes');
+const { publicRouter: trackingPublic, tenantRouter: trackingTenant } = require('./tracking');
 const { checkHealth } = require('../controllers/healthController');
 const { handleUnsubscribe } = require('../controllers/unsubscribeController');
 
@@ -22,11 +25,18 @@ router.get('/health', checkHealth);
 router.get('/unsubscribe/:emailLogId', handleUnsubscribe);
 router.post('/unsubscribe/:emailLogId', handleUnsubscribe);
 
+// Public tracking endpoints (no auth): /t/open/:id and /t/click/:slug
+router.use('/t', trackingPublic);
+
 // ─── Route Modules ─────────────────────────────────────────────
 router.use('/auth', authRoutes);
 router.use('/domains', domainRoutes);
 router.use('/api-keys', apiKeyRoutes);
+router.use('/webhooks', webhookRoutes);
+router.use('/mailboxes', mailboxRoutes);
 router.use('/', analyticsRoutes);
 router.use('/', emailRoutes);
+// Tenant-scoped tracking endpoint (API-key auth): /emails/:logId/tracking
+router.use('/', trackingTenant);
 
 module.exports = router;

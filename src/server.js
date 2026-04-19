@@ -3,12 +3,17 @@ const config = require('./config');
 const logger = require('./utils/logger');
 const { testConnection, closePool } = require('./config/database');
 const { createEmailWorker } = require('./workers/email.worker');
+const { createWebhookWorker } = require('./workers/webhook.worker');
 const { closeSharedRedis } = require('./config/redisClient');
 const { emailQueue } = require('./queues/emailQueue');
+const { webhookQueue } = require('./queues/webhookQueue');
 const logRetentionJob = require('./jobs/logRetention.job');
+const queueMonitoringJob = require('./jobs/queueMonitoring.job');
+const domainDnsCheckJob = require('./jobs/domainDnsCheck.job');
 const { validateProductionConfig, testRedisConnection } = require('./config/startup');
 
 let emailWorker = null;
+let webhookWorker = null;
 
 // ─── Production Safety Checks ───────────────────────────────────
 validateProductionConfig();
@@ -27,17 +32,27 @@ const server = app.listen(config.port, config.host, async () => {
   // Test Redis connection on startup
   await testRedisConnection();
 
-  // Start email worker in-process unless WORKER_STANDALONE=true
+  // Start email + webhook workers in-process unless WORKER_STANDALONE=true.
   // In production, prefer running `node src/worker.js` as a separate process
+  // for isolation and independent scaling.
   if (process.env.WORKER_STANDALONE !== 'true') {
     emailWorker = createEmailWorker();
-    logger.info('Email worker started in-process (set WORKER_STANDALONE=true for isolation)');
+    webhookWorker = createWebhookWorker();
+    logger.info('Email + webhook workers started in-process (set WORKER_STANDALONE=true for isolation)');
   } else {
-    logger.info('Worker standalone mode — worker not started in API process');
+    logger.info('Worker standalone mode — workers not started in API process');
   }
 
   // Start log retention cleanup job (runs every 6 hours)
   logRetentionJob.start();
+
+  // Start queue monitoring job (default every 60s) — watches BullMQ queue
+  // backlog + failed counts and emits operator alerts when thresholds trip.
+  queueMonitoringJob.start();
+
+  // Start daily domain DNS re-check (default every 24h) — revokes domains
+  // whose SPF/DKIM/DMARC records no longer resolve, which suspends sending.
+  domainDnsCheckJob.start();
 });
 
 // ─── Graceful Shutdown ──────────────────────────────────────────
@@ -50,20 +65,27 @@ const gracefulShutdown = (signal) => {
       process.exit(1);
     }
 
-    // Close email worker if running in-process
+    // Close workers if running in-process
     if (emailWorker) {
       await emailWorker.close();
       logger.info('Email worker closed');
+    }
+    if (webhookWorker) {
+      await webhookWorker.close();
+      logger.info('Webhook worker closed');
     }
 
     // Close shared Redis connection
     await closeSharedRedis();
 
-    // Stop log retention job
+    // Stop scheduled jobs
     logRetentionJob.stop();
+    queueMonitoringJob.stop();
+    domainDnsCheckJob.stop();
 
-    // Close BullMQ queue
+    // Close BullMQ queues
     await emailQueue.close();
+    await webhookQueue.close();
 
     // Close database pool
     await closePool();

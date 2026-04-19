@@ -5,12 +5,12 @@
 
 const { query } = require('../config/database');
 
-const create = async ({ userId, domainId, apiKeyId, fromEmail, toEmail, subject }) => {
+const create = async ({ userId, domainId, apiKeyId, mailboxId, fromEmail, toEmail, subject }) => {
   const result = await query(
-    `INSERT INTO email_logs (user_id, domain_id, api_key_id, from_email, to_email, subject)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     RETURNING id, user_id, domain_id, api_key_id, from_email, to_email, subject, status, created_at`,
-    [userId, domainId, apiKeyId, fromEmail, toEmail, subject],
+    `INSERT INTO email_logs (user_id, domain_id, api_key_id, mailbox_id, from_email, to_email, subject)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     RETURNING id, user_id, domain_id, api_key_id, mailbox_id, from_email, to_email, subject, status, created_at`,
+    [userId, domainId, apiKeyId, mailboxId || null, fromEmail, toEmail, subject],
   );
   return result.rows[0];
 };

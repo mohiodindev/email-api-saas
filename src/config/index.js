@@ -69,6 +69,50 @@ const config = {
     jwtExpiresIn: process.env.ADMIN_JWT_EXPIRES_IN || '4h',
   },
 
+  monitoring: {
+    // Operator webhook receiver (Slack/PagerDuty/custom). Leave blank to
+    // disable outbound alerting — the job still logs locally.
+    alertUrl: process.env.MONITORING_ALERT_URL || "",
+    // HMAC-SHA256 signing secret. Required when alertUrl is set.
+    alertSecret: process.env.MONITORING_ALERT_SECRET || "",
+    // Polling cadence (ms). Default 60s.
+    intervalMs: parseInt(process.env.MONITORING_INTERVAL_MS, 10) || 60 * 1000,
+    // Cooldown per (queue, metric) to prevent alert storms. Default 5 min.
+    cooldownMs: parseInt(process.env.MONITORING_ALERT_COOLDOWN_MS, 10) || 5 * 60 * 1000,
+    // Thresholds.
+    queueLengthThreshold:
+      parseInt(process.env.MONITORING_QUEUE_LENGTH_THRESHOLD, 10) || 10000,
+    failedJobsThreshold:
+      parseInt(process.env.MONITORING_FAILED_JOBS_THRESHOLD, 10) || 100,
+    // HTTP timeout for the alert POST itself.
+    timeoutMs: parseInt(process.env.MONITORING_ALERT_TIMEOUT_MS, 10) || 5000,
+  },
+
+  s3: {
+    // Bucket used for inbound email attachments. Leave blank to disable
+    // attachment upload (LMTP service will store metadata only — bytes lost).
+    bucket: process.env.S3_BUCKET || "",
+    region: process.env.S3_REGION || process.env.AWS_REGION || "us-east-1",
+    // Custom endpoint for MinIO / Cloudflare R2 / DigitalOcean Spaces.
+    // Leave blank to use AWS public S3 endpoints.
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    // Required for MinIO / most non-AWS S3-compatible services.
+    forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
+    accessKeyId: process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID || undefined,
+    secretAccessKey:
+      process.env.S3_SECRET_ACCESS_KEY ||
+      process.env.AWS_SECRET_ACCESS_KEY ||
+      undefined,
+    // Optional key prefix inside the bucket (e.g. "attachments/").
+    prefix: process.env.S3_PREFIX || "attachments/",
+    // TTL for generated signed download URLs.
+    signedUrlTtlSeconds:
+      parseInt(process.env.S3_SIGNED_URL_TTL_SECONDS, 10) || 300,
+    // Hard cap on any single attachment uploaded (bytes). Default 25 MB.
+    maxAttachmentBytes:
+      parseInt(process.env.S3_MAX_ATTACHMENT_BYTES, 10) || 25 * 1024 * 1024,
+  },
+
   log: {
     level: process.env.LOG_LEVEL || "info",
   },

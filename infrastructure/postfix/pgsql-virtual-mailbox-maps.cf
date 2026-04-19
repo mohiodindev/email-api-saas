@@ -1,0 +1,15 @@
+# /etc/postfix/pgsql-virtual-mailbox-maps.cf
+# Returns the mailbox email if it exists, is active, and lives on a verified
+# domain. Postfix uses this for RCPT TO checks and virtual_mailbox_maps.
+user     = postfix
+password = __FILL_ME_IN__
+hosts    = 127.0.0.1
+dbname   = email_api_saas
+
+query = SELECT m.email
+        FROM mailboxes m
+        JOIN domains d ON d.id = m.domain_id
+        WHERE m.is_active   = true
+          AND d.is_verified = true
+          AND d.is_active   = true
+          AND m.email       = '%s'

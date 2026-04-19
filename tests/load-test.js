@@ -16,13 +16,13 @@
  *   - Server URL in API_URL env var (default: http://localhost:3000)
  */
 
-const API_URL = process.env.API_URL || 'http://localhost:3000';
+const API_URL = process.env.API_URL || "http://localhost:3000";
 const API_KEY = process.env.API_KEY;
 const TOTAL_EMAILS = parseInt(process.env.LOAD_TEST_COUNT, 10) || 1000;
 const CONCURRENCY = parseInt(process.env.LOAD_TEST_CONCURRENCY, 10) || 50;
 
 if (!API_KEY) {
-  console.error('ERROR: Set API_KEY environment variable');
+  console.error("ERROR: Set API_KEY environment variable");
   process.exit(1);
 }
 
@@ -42,13 +42,13 @@ const sendEmail = async (index) => {
   const start = Date.now();
   try {
     const response = await fetch(`${API_URL}/api/v1/send-email`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'X-API-Key': API_KEY,
+        "Content-Type": "application/json",
+        "X-API-Key": API_KEY,
       },
       body: JSON.stringify({
-        from: `loadtest@${process.env.LOAD_TEST_DOMAIN || 'test.example.com'}`,
+        from: `loadtest@${process.env.LOAD_TEST_DOMAIN || "test.example.com"}`,
         to: `recipient${index}@example.com`,
         subject: `Load test email #${index}`,
         text: `This is load test email number ${index}`,
@@ -64,7 +64,10 @@ const sendEmail = async (index) => {
       results.sent++;
     } else if (response.status === 429) {
       const errorCode = data?.error?.code;
-      if (errorCode === 'DAILY_LIMIT_REACHED' || errorCode === 'MONTHLY_LIMIT_REACHED') {
+      if (
+        errorCode === "DAILY_LIMIT_REACHED" ||
+        errorCode === "MONTHLY_LIMIT_REACHED"
+      ) {
         results.quotaExceeded++;
       } else {
         results.rateLimited++;
@@ -74,7 +77,7 @@ const sendEmail = async (index) => {
       results.errorDetails.push({
         index,
         status: response.status,
-        error: data?.error?.message || 'Unknown error',
+        error: data?.error?.message || "Unknown error",
       });
     }
   } catch (err) {
@@ -109,7 +112,9 @@ const run = async () => {
     await runBatch(i, batchSize);
 
     const progress = Math.min(i + batchSize, TOTAL_EMAILS);
-    process.stdout.write(`\r  Progress: ${progress}/${TOTAL_EMAILS} (${Math.round(progress/TOTAL_EMAILS*100)}%)`);
+    process.stdout.write(
+      `\r  Progress: ${progress}/${TOTAL_EMAILS} (${Math.round((progress / TOTAL_EMAILS) * 100)}%)`,
+    );
   }
 
   results.endTime = Date.now();
@@ -124,7 +129,9 @@ const run = async () => {
 
   console.log(`\n\n=== LOAD TEST RESULTS ===\n`);
   console.log(`Duration:         ${duration.toFixed(2)}s`);
-  console.log(`Throughput:       ${(TOTAL_EMAILS / duration).toFixed(1)} req/s`);
+  console.log(
+    `Throughput:       ${(TOTAL_EMAILS / duration).toFixed(1)} req/s`,
+  );
   console.log(`---`);
   console.log(`Total requests:   ${TOTAL_EMAILS}`);
   console.log(`Accepted:         ${results.sent}`);
@@ -147,14 +154,23 @@ const run = async () => {
 
   // Validation checks
   console.log(`\n=== VALIDATION ===\n`);
-  const totalHandled = results.sent + results.rateLimited + results.quotaExceeded + results.errors;
-  console.log(`All requests accounted for: ${totalHandled === TOTAL_EMAILS ? 'PASS' : 'FAIL'} (${totalHandled}/${TOTAL_EMAILS})`);
-  console.log(`No unhandled errors:        ${results.errors === 0 ? 'PASS' : `FAIL (${results.errors} errors)`}`);
-  console.log(`Quota enforcement working:  ${results.quotaExceeded > 0 || results.sent <= TOTAL_EMAILS ? 'PASS' : 'UNKNOWN'}`);
-  console.log(`Rate limiting working:      ${results.rateLimited > 0 ? 'PASS' : 'NOT TRIGGERED (may need higher concurrency)'}`);
+  const totalHandled =
+    results.sent + results.rateLimited + results.quotaExceeded + results.errors;
+  console.log(
+    `All requests accounted for: ${totalHandled === TOTAL_EMAILS ? "PASS" : "FAIL"} (${totalHandled}/${TOTAL_EMAILS})`,
+  );
+  console.log(
+    `No unhandled errors:        ${results.errors === 0 ? "PASS" : `FAIL (${results.errors} errors)`}`,
+  );
+  console.log(
+    `Quota enforcement working:  ${results.quotaExceeded > 0 || results.sent <= TOTAL_EMAILS ? "PASS" : "UNKNOWN"}`,
+  );
+  console.log(
+    `Rate limiting working:      ${results.rateLimited > 0 ? "PASS" : "NOT TRIGGERED (may need higher concurrency)"}`,
+  );
 };
 
 run().catch((err) => {
-  console.error('Load test failed:', err);
+  console.error("Load test failed:", err);
   process.exit(1);
 });
