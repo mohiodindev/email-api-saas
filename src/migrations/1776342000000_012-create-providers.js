@@ -44,7 +44,7 @@ exports.up = (pgm) => {
     type: {
       type: 'provider_type',
       notNull: true,
-      default: "'smtp'",
+      default: pgm.func("'smtp'"),
     },
     smtp_host: {
       type: 'varchar(255)',
@@ -67,7 +67,7 @@ exports.up = (pgm) => {
     encryption: {
       type: 'smtp_encryption',
       notNull: true,
-      default: "'tls'",
+      default: pgm.func("'tls'"),
     },
     weight: {
       type: 'integer',

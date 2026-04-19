@@ -24,7 +24,7 @@ exports.up = async (pgm) => {
     role: {
       type: 'varchar(20)',
       notNull: true,
-      default: "'viewer'",
+      default: pgm.func("'viewer'"),
       check: "role IN ('super_admin', 'support', 'viewer')",
     },
     is_active: {
@@ -61,7 +61,7 @@ exports.up = async (pgm) => {
     auth_method: {
       type: 'varchar(10)',
       notNull: true,
-      default: "'secret'",
+      default: pgm.func("'secret'"),
     },
   });
 

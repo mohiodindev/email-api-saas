@@ -7,7 +7,8 @@
 
 const { Router } = require('express');
 const { adminAuth } = require('../middleware/adminAuth');
-const { requireRole } = require('../middleware/requireRole');
+// requireRole is used in sub-routers, not at the top level
+// const { requireRole } = require('../middleware/requireRole');
 
 const authRoutes = require('./auth');
 const userRoutes = require('./users');

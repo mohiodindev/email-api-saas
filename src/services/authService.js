@@ -281,7 +281,7 @@ const logout = async (token) => {
   let decoded;
   try {
     decoded = verifyToken(token, config.jwt.refreshSecret);
-  } catch (err) {
+  } catch {
     // Token is invalid or expired — effectively already logged out
     logger.info('Logout with invalid/expired token — no action needed');
     return;

@@ -13,7 +13,7 @@
  */
 
 exports.up = (pgm) => {
-  // ── contact_lists ───────────────────────────────────────────
+  // ── contact_lists (idempotent — tables may already exist from manual creation) ──
   pgm.createTable('contact_lists', {
     id: {
       type: 'uuid',
@@ -49,12 +49,16 @@ exports.up = (pgm) => {
       notNull: true,
       default: pgm.func('NOW()'),
     },
-  });
+  }, { ifNotExists: true });
 
-  pgm.createIndex('contact_lists', 'user_id');
-  pgm.addConstraint('contact_lists', 'uq_contact_lists_user_name', {
-    unique: ['user_id', 'name'],
-  });
+  pgm.createIndex('contact_lists', 'user_id', { ifNotExists: true });
+  pgm.sql(`
+    DO $$ BEGIN
+      ALTER TABLE contact_lists ADD CONSTRAINT uq_contact_lists_user_name UNIQUE (user_id, name);
+    EXCEPTION WHEN duplicate_table THEN NULL;
+              WHEN duplicate_object THEN NULL;
+    END $$;
+  `);
 
   // ── contacts ────────────────────────────────────────────────
   pgm.createTable('contacts', {
@@ -85,13 +89,13 @@ exports.up = (pgm) => {
     metadata: {
       type: 'jsonb',
       notNull: true,
-      default: "'{}'::jsonb",
+      default: pgm.func("'{}'::jsonb"),
     },
     // Freeform tags for segmentation: ["vip", "newsletter", "trial"]
     tags: {
       type: 'jsonb',
       notNull: true,
-      default: "'[]'::jsonb",
+      default: pgm.func("'[]'::jsonb"),
     },
     is_unsubscribed: {
       type: 'boolean',
@@ -112,15 +116,19 @@ exports.up = (pgm) => {
       notNull: true,
       default: pgm.func('NOW()'),
     },
-  });
+  }, { ifNotExists: true });
 
-  pgm.addConstraint('contacts', 'uq_contacts_user_email', {
-    unique: ['user_id', 'email'],
-  });
-  pgm.createIndex('contacts', 'user_id');
-  pgm.createIndex('contacts', 'email');
-  pgm.createIndex('contacts', 'tags', { method: 'gin' });
-  pgm.createIndex('contacts', 'is_unsubscribed');
+  pgm.sql(`
+    DO $$ BEGIN
+      ALTER TABLE contacts ADD CONSTRAINT uq_contacts_user_email UNIQUE (user_id, email);
+    EXCEPTION WHEN duplicate_table THEN NULL;
+              WHEN duplicate_object THEN NULL;
+    END $$;
+  `);
+  pgm.createIndex('contacts', 'user_id', { ifNotExists: true });
+  pgm.createIndex('contacts', 'email', { ifNotExists: true });
+  pgm.createIndex('contacts', 'tags', { method: 'gin', ifNotExists: true });
+  pgm.createIndex('contacts', 'is_unsubscribed', { ifNotExists: true });
 
   // ── contact_list_members (many-to-many join) ────────────────
   pgm.createTable('contact_list_members', {
@@ -146,13 +154,17 @@ exports.up = (pgm) => {
       notNull: true,
       default: pgm.func('NOW()'),
     },
-  });
+  }, { ifNotExists: true });
 
-  pgm.addConstraint('contact_list_members', 'uq_contact_list_members', {
-    unique: ['contact_list_id', 'contact_id'],
-  });
-  pgm.createIndex('contact_list_members', 'contact_list_id');
-  pgm.createIndex('contact_list_members', 'contact_id');
+  pgm.sql(`
+    DO $$ BEGIN
+      ALTER TABLE contact_list_members ADD CONSTRAINT uq_contact_list_members UNIQUE (contact_list_id, contact_id);
+    EXCEPTION WHEN duplicate_table THEN NULL;
+              WHEN duplicate_object THEN NULL;
+    END $$;
+  `);
+  pgm.createIndex('contact_list_members', 'contact_list_id', { ifNotExists: true });
+  pgm.createIndex('contact_list_members', 'contact_id', { ifNotExists: true });
 };
 
 exports.down = (pgm) => {

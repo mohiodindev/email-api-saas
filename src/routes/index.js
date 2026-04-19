@@ -7,9 +7,18 @@ const analyticsRoutes = require('./analytics');
 const webhookRoutes = require('./webhooks');
 const mailboxRoutes = require('./mailboxes');
 const contactRoutes = require('./contacts');
+const organizationRoutes = require('./organizations');
+const emailValidationRoutes = require('./emailValidation');
+const bounceWebhookRoutes = require('./bounceWebhooks');
+const billingRoutes = require('./billing');
+const inboundRoutes = require('./inbound');
 const { publicRouter: trackingPublic, tenantRouter: trackingTenant } = require('./tracking');
 const { checkHealth } = require('../controllers/healthController');
 const { handleUnsubscribe } = require('../controllers/unsubscribeController');
+const { authenticate } = require('../middleware/auth');
+const { authenticateApiKey } = require('../middleware/apiKeyAuth');
+const bounceCtrl = require('../controllers/bounceWebhookController');
+const billingCtrl = require('../controllers/billingController');
 
 const router = express.Router();
 
@@ -40,5 +49,27 @@ router.use('/', analyticsRoutes);
 router.use('/', emailRoutes);
 // Tenant-scoped tracking endpoint (API-key auth): /emails/:logId/tracking
 router.use('/', trackingTenant);
+
+// ─── New Modules ──────────────────────────────────────────────
+
+// Organizations / Teams (JWT auth)
+router.use('/organizations', authenticate, organizationRoutes);
+
+// Email validation (API key auth)
+router.use('/validate', authenticateApiKey, emailValidationRoutes);
+
+// Bounce webhook endpoints (public — provider-signed)
+router.use('/webhooks', bounceWebhookRoutes);
+
+// Bounce events (JWT auth — tenant-facing)
+router.get('/bounces', authenticate, bounceCtrl.listBounces);
+router.get('/bounces/stats', authenticate, bounceCtrl.getBounceStats);
+
+// Billing (JWT auth — except webhook)
+router.use('/billing', authenticate, billingRoutes);
+router.post('/billing/webhook', billingCtrl.handleWebhook); // Public — Stripe-signed
+
+// Inbound email parsing (API key auth)
+router.use('/inbound', authenticateApiKey, inboundRoutes);
 
 module.exports = router;

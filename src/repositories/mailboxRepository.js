@@ -224,7 +224,7 @@ const createMessage = async (data, { statementTimeoutMs = null } = {}) => {
     await client.query('COMMIT');
     return result.rows[0];
   } catch (err) {
-    try { await client.query('ROLLBACK'); } catch (_) { /* client may be aborted */ }
+    try { await client.query('ROLLBACK'); } catch { /* client may be aborted */ }
     throw err;
   } finally {
     client.release();
