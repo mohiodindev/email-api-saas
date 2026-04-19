@@ -66,8 +66,8 @@ const loadCandidates = async (domainId) => {
  * `items` must be [{ weight, ... }, ...] with weight >= 0.
  */
 const weightedPick = (items) => {
-  if (items.length === 0) return null;
-  if (items.length === 1) return items[0];
+  if (items.length === 0) {return null;}
+  if (items.length === 1) {return items[0];}
 
   const totalWeight = items.reduce((sum, it) => sum + Math.max(0, it.weight || 0), 0);
   if (totalWeight <= 0) {
@@ -91,7 +91,7 @@ const weightedPick = (items) => {
  * Decrypts the stored smtp_pass lazily (never cached in cleartext).
  */
 const toSmtpConfig = (provider) => {
-  if (!provider) return null;
+  if (!provider) {return null;}
 
   const encryption = provider.encryption || 'tls';
   const secure = encryption === 'ssl';
@@ -176,7 +176,7 @@ const listProvidersForDomain = async (domainId) => {
   // Sort: primary tier first (ASC priority), then weighted-random within tier.
   const byPriority = new Map();
   for (const p of healthy) {
-    if (!byPriority.has(p.domain_priority)) byPriority.set(p.domain_priority, []);
+    if (!byPriority.has(p.domain_priority)) {byPriority.set(p.domain_priority, []);}
     byPriority.get(p.domain_priority).push(p);
   }
 

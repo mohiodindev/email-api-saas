@@ -90,7 +90,7 @@ return {0, count}
  * the transition from CLOSED → OPEN.
  */
 const recordFailure = async (providerId) => {
-  if (!providerId) return { tripped: false, failureCount: 0 };
+  if (!providerId) {return { tripped: false, failureCount: 0 };}
 
   const client = getSharedRedis();
   const now = Date.now();
@@ -145,7 +145,7 @@ const recordFailure = async (providerId) => {
  * OPEN flag (so a probe-call that succeeds returns us to CLOSED immediately).
  */
 const recordSuccess = async (providerId) => {
-  if (!providerId) return;
+  if (!providerId) {return;}
   const client = getSharedRedis();
   try {
     await client.del(failKey(providerId), openKey(providerId));
@@ -162,7 +162,7 @@ const recordSuccess = async (providerId) => {
  * Returns { open, openedAt?, secondsRemaining? }.
  */
 const getState = async (providerId) => {
-  if (!providerId) return { open: false };
+  if (!providerId) {return { open: false };}
   const client = getSharedRedis();
 
   try {
@@ -205,7 +205,7 @@ const getState = async (providerId) => {
  * than one provider.
  */
 const isOpen = async (providerId) => {
-  if (!providerId) return false;
+  if (!providerId) {return false;}
   try {
     const client = getSharedRedis();
     const raw = await client.get(openKey(providerId));
@@ -224,14 +224,14 @@ const isOpen = async (providerId) => {
  * One round-trip via MGET — used by the routing service to filter chains.
  */
 const getOpenSet = async (providerIds) => {
-  if (!providerIds || providerIds.length === 0) return new Set();
+  if (!providerIds || providerIds.length === 0) {return new Set();}
   try {
     const client = getSharedRedis();
     const keys = providerIds.map(openKey);
     const values = await client.mget(keys);
     const open = new Set();
     values.forEach((v, i) => {
-      if (v) open.add(providerIds[i]);
+      if (v) {open.add(providerIds[i]);}
     });
     return open;
   } catch (err) {
@@ -246,7 +246,7 @@ const getOpenSet = async (providerIds) => {
  * Manually force the breaker closed. Used by admin UI "reset" action.
  */
 const reset = async (providerId) => {
-  if (!providerId) return;
+  if (!providerId) {return;}
   const client = getSharedRedis();
   await client.del(failKey(providerId), openKey(providerId));
   logger.info('Provider circuit breaker manually reset', { providerId });

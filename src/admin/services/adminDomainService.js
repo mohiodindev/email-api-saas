@@ -22,20 +22,20 @@ const listDomains = async ({ limit = 50, offset = 0, userId, status } = {}) => {
   }
 
   if (status === 'active') {
-    conditions.push(`d.is_active = true`);
+    conditions.push('d.is_active = true');
   } else if (status === 'suspended') {
-    conditions.push(`d.is_active = false`);
+    conditions.push('d.is_active = false');
   } else if (status === 'verified') {
-    conditions.push(`d.is_verified = true`);
+    conditions.push('d.is_verified = true');
   } else if (status === 'unverified') {
-    conditions.push(`d.is_verified = false`);
+    conditions.push('d.is_verified = false');
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const countResult = await query(
     `SELECT COUNT(*) as total FROM domains d ${whereClause}`,
-    values
+    values,
   );
 
   const result = await query(
@@ -45,7 +45,7 @@ const listDomains = async ({ limit = 50, offset = 0, userId, status } = {}) => {
      ${whereClause}
      ORDER BY d.created_at DESC
      LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`,
-    [...values, limit, offset]
+    [...values, limit, offset],
   );
 
   return {
@@ -71,7 +71,7 @@ const forceVerify = async (domainId, adminIp) => {
        updated_at = NOW()
      WHERE id = $1
      RETURNING id, domain_name, user_id, is_verified, verification_status`,
-    [domainId]
+    [domainId],
   );
 
   if (!result.rows[0]) {
@@ -94,7 +94,7 @@ const suspendDomain = async (domainId, adminIp) => {
     `UPDATE domains SET is_active = false, updated_at = NOW()
      WHERE id = $1 AND is_active = true
      RETURNING id, domain_name, user_id, is_active`,
-    [domainId]
+    [domainId],
   );
 
   if (!result.rows[0]) {

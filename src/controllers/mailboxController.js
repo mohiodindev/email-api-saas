@@ -109,7 +109,7 @@ const getMessage = async (req, res, next) => {
   try {
     await assertOwns(req.user.id, req.params.id);
     const message = await mailboxRepository.getMessage(req.params.messageId, req.params.id);
-    if (!message) throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');
+    if (!message) {throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');}
     // Mark read on fetch (idempotent)
     if (!message.is_read) {
       await mailboxRepository.markRead(message.id, req.params.id, true);
@@ -123,7 +123,7 @@ const moveMessage = async (req, res, next) => {
   try {
     await assertOwns(req.user.id, req.params.id);
     const message = await mailboxRepository.moveToFolder(req.params.messageId, req.params.id, req.body.folder);
-    if (!message) throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');
+    if (!message) {throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');}
     return success(res, { message });
   } catch (err) { next(err); }
 };
@@ -135,10 +135,10 @@ const deleteMessage = async (req, res, next) => {
     // Fetch the message first so we can clean up its S3 attachments after
     // the DB row is removed. Best-effort — we don't block deletion on S3.
     const msg = await mailboxRepository.getMessage(req.params.messageId, req.params.id);
-    if (!msg) throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');
+    if (!msg) {throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');}
 
     const removed = await mailboxRepository.deleteMessage(req.params.messageId, req.params.id);
-    if (!removed) throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');
+    if (!removed) {throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');}
 
     const s3Keys = (msg.attachments || [])
       .map((a) => a.storage)
@@ -176,7 +176,7 @@ const downloadAttachment = async (req, res, next) => {
     }
 
     const message = await mailboxRepository.getMessage(req.params.messageId, req.params.id);
-    if (!message) throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');
+    if (!message) {throw new AppError('Message not found.', 404, 'MESSAGE_NOT_FOUND');}
 
     const idx = parseInt(req.params.index, 10);
     const atts = Array.isArray(message.attachments) ? message.attachments : [];

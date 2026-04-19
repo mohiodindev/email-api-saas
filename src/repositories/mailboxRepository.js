@@ -131,7 +131,7 @@ const updateLimits = async (id, userId, { dailySendLimit, monthlySendLimit }) =>
     clauses.push(`monthly_send_limit = $${idx++}`);
     values.push(monthlySendLimit);
   }
-  if (clauses.length === 0) return findById(id);
+  if (clauses.length === 0) {return findById(id);}
 
   clauses.push('updated_at = NOW()');
   values.push(id, userId);
@@ -285,7 +285,7 @@ const getMessage = async (id, mailboxId) => {
  * mailbox_messages uuid.
  */
 const setStatusByEmailLogId = async (emailLogId, { status, messageId = null } = {}) => {
-  if (!emailLogId || !status) return null;
+  if (!emailLogId || !status) {return null;}
   const result = await query(
     `UPDATE mailbox_messages
      SET status = $1,

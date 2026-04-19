@@ -24,7 +24,7 @@ const requireRole = (...allowedRoles) => {
       return next(new AppError(
         `Insufficient permissions. Required: ${allowedRoles.join(' or ')}.`,
         403,
-        'ADMIN_FORBIDDEN'
+        'ADMIN_FORBIDDEN',
       ));
     }
 

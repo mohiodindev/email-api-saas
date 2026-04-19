@@ -6,6 +6,7 @@ const emailRoutes = require('./emails');
 const analyticsRoutes = require('./analytics');
 const webhookRoutes = require('./webhooks');
 const mailboxRoutes = require('./mailboxes');
+const contactRoutes = require('./contacts');
 const { publicRouter: trackingPublic, tenantRouter: trackingTenant } = require('./tracking');
 const { checkHealth } = require('../controllers/healthController');
 const { handleUnsubscribe } = require('../controllers/unsubscribeController');
@@ -34,6 +35,7 @@ router.use('/domains', domainRoutes);
 router.use('/api-keys', apiKeyRoutes);
 router.use('/webhooks', webhookRoutes);
 router.use('/mailboxes', mailboxRoutes);
+router.use('/contacts', contactRoutes);
 router.use('/', analyticsRoutes);
 router.use('/', emailRoutes);
 // Tenant-scoped tracking endpoint (API-key auth): /emails/:logId/tracking

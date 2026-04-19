@@ -49,14 +49,14 @@ const validateCreateMailbox = (req, res, next) => {
   }
   if (dailySendLimit !== undefined) {
     const n = validateNonNegativeInt(dailySendLimit, 'dailySendLimit', errors, { max: 1000000 });
-    if (n !== null) req.body.dailySendLimit = n;
+    if (n !== null) {req.body.dailySendLimit = n;}
   }
   if (monthlySendLimit !== undefined) {
     const n = validateNonNegativeInt(monthlySendLimit, 'monthlySendLimit', errors, { max: 10000000 });
-    if (n !== null) req.body.monthlySendLimit = n;
+    if (n !== null) {req.body.monthlySendLimit = n;}
   }
 
-  if (errors.length) throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);
+  if (errors.length) {throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);}
   next();
 };
 
@@ -75,13 +75,13 @@ const validateUpdateLimits = (req, res, next) => {
   }
   if (dailySendLimit !== undefined) {
     const n = validateNonNegativeInt(dailySendLimit, 'dailySendLimit', errors, { max: 1000000 });
-    if (n !== null) req.body.dailySendLimit = n;
+    if (n !== null) {req.body.dailySendLimit = n;}
   }
   if (monthlySendLimit !== undefined) {
     const n = validateNonNegativeInt(monthlySendLimit, 'monthlySendLimit', errors, { max: 10000000 });
-    if (n !== null) req.body.monthlySendLimit = n;
+    if (n !== null) {req.body.monthlySendLimit = n;}
   }
-  if (errors.length) throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);
+  if (errors.length) {throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);}
   next();
 };
 
@@ -118,7 +118,7 @@ const validateMessageListQuery = (req, res, next) => {
       errors.push({ field: 'offset', message: '"offset" must be ≥ 0.' });
     }
   }
-  if (errors.length) throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);
+  if (errors.length) {throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);}
   next();
 };
 

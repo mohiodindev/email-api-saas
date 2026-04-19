@@ -13,7 +13,7 @@ const { AppError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 
 const sanitize = (wh) => {
-  if (!wh) return null;
+  if (!wh) {return null;}
   const { secret, ...rest } = wh;
   return { ...rest, secret: null }; // never leak the encrypted blob
 };
@@ -60,13 +60,13 @@ const listWebhooks = (userId) =>
 
 const getWebhook = async (userId, id) => {
   const wh = await webhookRepository.findWebhookById(id, userId);
-  if (!wh) throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');
+  if (!wh) {throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');}
   return sanitize(wh);
 };
 
 const updateWebhook = async (userId, id, { url, events, isActive, description }) => {
   const existing = await webhookRepository.findWebhookById(id, userId);
-  if (!existing) throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');
+  if (!existing) {throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');}
 
   if (url !== undefined && !/^https?:\/\//i.test(url)) {
     throw new AppError('Webhook URL must start with http:// or https://.', 400, 'WEBHOOK_URL_INVALID');
@@ -94,7 +94,7 @@ const updateWebhook = async (userId, id, { url, events, isActive, description })
 
 const rotateSecret = async (userId, id) => {
   const existing = await webhookRepository.findWebhookById(id, userId);
-  if (!existing) throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');
+  if (!existing) {throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');}
 
   const secret = webhookDispatcher.generateSecret();
   const encryptedSecret = encrypt(secret) || secret;
@@ -109,13 +109,13 @@ const rotateSecret = async (userId, id) => {
 
 const deleteWebhook = async (userId, id) => {
   const removed = await webhookRepository.deleteWebhook(id, userId);
-  if (!removed) throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');
+  if (!removed) {throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');}
   return true;
 };
 
 const listEvents = async (userId, webhookId, opts) => {
   const wh = await webhookRepository.findWebhookById(webhookId, userId);
-  if (!wh) throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');
+  if (!wh) {throw new AppError('Webhook not found.', 404, 'WEBHOOK_NOT_FOUND');}
   return webhookRepository.listEventsForWebhook(webhookId, userId, opts);
 };
 

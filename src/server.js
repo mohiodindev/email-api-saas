@@ -11,6 +11,7 @@ const logRetentionJob = require('./jobs/logRetention.job');
 const queueMonitoringJob = require('./jobs/queueMonitoring.job');
 const domainDnsCheckJob = require('./jobs/domainDnsCheck.job');
 const { validateProductionConfig, testRedisConnection } = require('./config/startup');
+const websocketService = require('./services/websocket.service');
 
 let emailWorker = null;
 let webhookWorker = null;
@@ -25,6 +26,9 @@ const server = app.listen(config.port, config.host, async () => {
     env: config.env,
     pid: process.pid,
   });
+
+  // Attach WebSocket server for real-time log streaming
+  websocketService.attach(server);
 
   // Test database connection on startup
   await testConnection();
@@ -76,6 +80,9 @@ const gracefulShutdown = (signal) => {
       await webhookWorker.close();
       logger.info('Webhook worker closed');
     }
+
+    // Close WebSocket server
+    websocketService.close();
 
     // Close shared Redis connection
     await closeSharedRedis();

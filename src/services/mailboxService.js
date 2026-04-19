@@ -21,7 +21,7 @@ const LOCAL_PART_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}$/;
 const MIN_PASSWORD_LEN = 10;
 
 const sanitize = (mbx) => {
-  if (!mbx) return null;
+  if (!mbx) {return null;}
   const { password_hash: _ph, ...rest } = mbx;
   return rest;
 };
@@ -111,7 +111,7 @@ const listMailboxes = (userId) =>
 
 const listByDomain = async (userId, domainId) => {
   const domain = await domainRepository.findByIdAndUserId(domainId, userId);
-  if (!domain) throw new AppError('Domain not found.', 404, 'DOMAIN_NOT_FOUND');
+  if (!domain) {throw new AppError('Domain not found.', 404, 'DOMAIN_NOT_FOUND');}
   return mailboxRepository.listByDomain(domainId, userId).then((rows) => rows.map(sanitize));
 };
 
@@ -195,13 +195,13 @@ const getUsage = async (userId, id) => {
 
 const setActive = async (userId, id, isActive) => {
   const updated = await mailboxRepository.setActive(id, userId, isActive);
-  if (!updated) throw new AppError('Mailbox not found.', 404, 'MAILBOX_NOT_FOUND');
+  if (!updated) {throw new AppError('Mailbox not found.', 404, 'MAILBOX_NOT_FOUND');}
   return sanitize(updated);
 };
 
 const deleteMailbox = async (userId, id) => {
   const removed = await mailboxRepository.remove(id, userId);
-  if (!removed) throw new AppError('Mailbox not found.', 404, 'MAILBOX_NOT_FOUND');
+  if (!removed) {throw new AppError('Mailbox not found.', 404, 'MAILBOX_NOT_FOUND');}
   return true;
 };
 
@@ -215,7 +215,7 @@ const authenticate = async (email, password) => {
     return null;
   }
   const ok = await bcrypt.compare(password, mbx.password_hash);
-  if (!ok) return null;
+  if (!ok) {return null;}
 
   mailboxRepository.updateLastLogin(mbx.id).catch(() => {});
   return sanitize(mbx);

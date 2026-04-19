@@ -26,7 +26,7 @@ const logAction = async (action, targetType, targetId, details, adminIp, adminUs
     await query(
       `INSERT INTO admin_audit_logs (action, admin_ip, target_type, target_id, details, admin_user_id, auth_method)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [action, adminIp, targetType, targetId, details ? JSON.stringify(details) : '{}', adminUserId, authMethod]
+      [action, adminIp, targetType, targetId, details ? JSON.stringify(details) : '{}', adminUserId, authMethod],
     );
   } catch (err) {
     logger.error('Failed to persist admin audit log', {
@@ -59,7 +59,7 @@ const getAuditLogs = async ({ limit = 50, offset = 0, action, targetType } = {})
 
   const countResult = await query(
     `SELECT COUNT(*) as total FROM admin_audit_logs a ${whereClause}`,
-    values
+    values,
   );
 
   const result = await query(
@@ -69,7 +69,7 @@ const getAuditLogs = async ({ limit = 50, offset = 0, action, targetType } = {})
      ${whereClause}
      ORDER BY a.created_at DESC
      LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`,
-    [...values, limit, offset]
+    [...values, limit, offset],
   );
 
   return {

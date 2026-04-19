@@ -50,7 +50,7 @@ const runSweep = async () => {
   for (const d of domains) {
     try {
       const result = await dnsMonitor.reverifyDomain(d);
-      if (result.revoked) revoked += 1;
+      if (result.revoked) {revoked += 1;}
     } catch (err) {
       failed += 1;
       logger.warn('Domain DNS sweep: per-domain check failed', {
@@ -59,7 +59,7 @@ const runSweep = async () => {
         error: err.message,
       });
     }
-    if (PER_DOMAIN_DELAY_MS > 0) await sleep(PER_DOMAIN_DELAY_MS);
+    if (PER_DOMAIN_DELAY_MS > 0) {await sleep(PER_DOMAIN_DELAY_MS);}
   }
 
   const durationMs = Date.now() - startedAt;
@@ -80,7 +80,7 @@ let intervalHandle = null;
  * @param {number} [intervalMs] override the configured interval.
  */
 const start = (intervalMs = DEFAULT_INTERVAL_MS) => {
-  if (intervalHandle) return; // already running
+  if (intervalHandle) {return;} // already running
 
   // Run once on boot (non-blocking) so a crashed+restarted process doesn't
   // wait a full 24h before the next check.
@@ -93,7 +93,7 @@ const start = (intervalMs = DEFAULT_INTERVAL_MS) => {
       logger.warn('Domain DNS sweep interval pass failed', { error: err.message }),
     );
   }, intervalMs);
-  if (typeof intervalHandle.unref === 'function') intervalHandle.unref();
+  if (typeof intervalHandle.unref === 'function') {intervalHandle.unref();}
 
   logger.info('Domain DNS re-check job scheduled', {
     intervalMs,

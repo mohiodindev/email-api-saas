@@ -53,7 +53,8 @@
     "pg": "^8.20.0",
     "smtp-server": "^3.13.4",
     "swagger-ui-express": "^5.0.1",
-    "uuid": "^13.0.0"
+    "uuid": "^13.0.0",
+    "ws": "^8.20.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

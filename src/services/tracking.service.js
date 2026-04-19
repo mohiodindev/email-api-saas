@@ -82,7 +82,7 @@ const validateHtmlStructure = (html) => {
         }
       },
       onclosetag(name) {
-        if (VOID_ELEMENTS.has(name)) return;
+        if (VOID_ELEMENTS.has(name)) {return;}
         const idx = stack.lastIndexOf(name);
         if (idx === -1) {
           // Stray closing tag with no matching open tag.
@@ -157,8 +157,8 @@ const injectTracking = async ({ emailLogId, html, text }) => {
       // Deduplicate URLs inside one email so repeats share a slug.
       const urlToSlug = new Map();
       for (const m of matches) {
-        if (shouldSkip(m.url)) continue;
-        if (urlToSlug.has(m.url)) continue;
+        if (shouldSkip(m.url)) {continue;}
+        if (urlToSlug.has(m.url)) {continue;}
 
         const slug = shortSlug();
         try {
@@ -181,9 +181,9 @@ const injectTracking = async ({ emailLogId, html, text }) => {
       rewrittenHtml = html.replace(
         HREF_REGEX,
         (full, before, quote, url, after) => {
-          if (shouldSkip(url)) return full;
+          if (shouldSkip(url)) {return full;}
           const slug = urlToSlug.get(url);
-          if (!slug) return full;
+          if (!slug) {return full;}
           const newUrl = buildClickUrl(slug);
           return `<a${before} href=${quote}${newUrl}${quote}${after}>`;
         },
@@ -243,7 +243,7 @@ const injectTracking = async ({ emailLogId, html, text }) => {
       const seen = new Map();
       const urls = text.match(urlRe) || [];
       for (const url of urls) {
-        if (shouldSkip(url) || seen.has(url)) continue;
+        if (shouldSkip(url) || seen.has(url)) {continue;}
         const slug = shortSlug();
         try {
           await trackingRepository.createLink({ emailLogId, url, slug });
@@ -304,7 +304,7 @@ const recordOpen = async ({ emailLogId, emailLog, ip, userAgent, referer }) => {
  */
 const resolveAndRecordClick = async ({ slug, ip, userAgent, referer }) => {
   const link = await trackingRepository.findLinkBySlug(slug);
-  if (!link) return null;
+  if (!link) {return null;}
 
   const evt = await trackingRepository.recordEvent({
     emailLogId: link.email_log_id,

@@ -33,10 +33,10 @@ let _commands = null;
 let _presigner = null;
 
 const loadSdk = () => {
-  if (_S3Client) return;
-  // eslint-disable-next-line global-require
+  if (_S3Client) {return;}
+   
   const s3 = require('@aws-sdk/client-s3');
-  // eslint-disable-next-line global-require
+   
   const signer = require('@aws-sdk/s3-request-presigner');
   _S3Client = s3.S3Client;
   _commands = {
@@ -51,7 +51,7 @@ const loadSdk = () => {
 
 let _client = null;
 const getClient = () => {
-  if (_client) return _client;
+  if (_client) {return _client;}
   loadSdk();
 
   const { region, endpoint, forcePathStyle, accessKeyId, secretAccessKey } = config.s3;
@@ -60,7 +60,7 @@ const getClient = () => {
     region,
     forcePathStyle: forcePathStyle || !!endpoint,
   };
-  if (endpoint) opts.endpoint = endpoint;
+  if (endpoint) {opts.endpoint = endpoint;}
   if (accessKeyId && secretAccessKey) {
     opts.credentials = { accessKeyId, secretAccessKey };
   }
@@ -73,7 +73,7 @@ const isEnabled = () => !!config.s3.bucket;
 // ─── Key helpers ──────────────────────────────────────────────
 
 const sanitizeFilename = (name) => {
-  if (!name) return 'attachment';
+  if (!name) {return 'attachment';}
   // Keep only safe chars; limit to 128.
   return String(name)
     .replace(/[^\w.\-]+/g, '_')
@@ -201,7 +201,7 @@ const getSignedDownloadUrl = async ({ bucket, key, filename, contentType }) => {
  * Delete one object. Safe to call with an unknown key (S3 returns 204).
  */
 const deleteObject = async ({ bucket, key }) => {
-  if (!isEnabled()) return false;
+  if (!isEnabled()) {return false;}
   loadSdk();
   try {
     await getClient().send(
@@ -222,7 +222,7 @@ const deleteObject = async ({ bucket, key }) => {
  * is removed and all its attachment blobs should go with it.
  */
 const deleteObjects = async (objects = []) => {
-  if (!isEnabled() || objects.length === 0) return 0;
+  if (!isEnabled() || objects.length === 0) {return 0;}
   loadSdk();
 
   // S3 DeleteObjects max is 1000 per call — chunk just in case.

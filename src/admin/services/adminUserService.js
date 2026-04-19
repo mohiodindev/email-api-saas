@@ -17,9 +17,9 @@ const listUsers = async ({ limit = 50, offset = 0, status, search } = {}) => {
   let paramIndex = 1;
 
   if (status === 'active') {
-    conditions.push(`u.is_active = true`);
+    conditions.push('u.is_active = true');
   } else if (status === 'suspended') {
-    conditions.push(`u.is_active = false`);
+    conditions.push('u.is_active = false');
   }
 
   if (search) {
@@ -32,7 +32,7 @@ const listUsers = async ({ limit = 50, offset = 0, status, search } = {}) => {
 
   const countResult = await query(
     `SELECT COUNT(*) as total FROM users u ${whereClause}`,
-    values
+    values,
   );
 
   const result = await query(
@@ -46,7 +46,7 @@ const listUsers = async ({ limit = 50, offset = 0, status, search } = {}) => {
      ${whereClause}
      ORDER BY u.created_at DESC
      LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`,
-    [...values, limit, offset]
+    [...values, limit, offset],
   );
 
   return {
@@ -66,7 +66,7 @@ const getUserById = async (userId) => {
             u.last_login_at, u.created_at, u.updated_at
      FROM users u
      WHERE u.id = $1`,
-    [userId]
+    [userId],
   );
 
   const user = userResult.rows[0];
@@ -82,18 +82,18 @@ const getUserById = async (userId) => {
      FROM user_plans up
      JOIN plans p ON up.plan_id = p.id
      WHERE up.user_id = $1`,
-    [userId]
+    [userId],
   );
 
   // Get counts
   const domainCount = await query(
-    `SELECT COUNT(*) as count FROM domains WHERE user_id = $1 AND is_active = true`,
-    [userId]
+    'SELECT COUNT(*) as count FROM domains WHERE user_id = $1 AND is_active = true',
+    [userId],
   );
 
   const apiKeyCount = await query(
-    `SELECT COUNT(*) as count FROM api_keys WHERE user_id = $1 AND status = 'active'`,
-    [userId]
+    'SELECT COUNT(*) as count FROM api_keys WHERE user_id = $1 AND status = \'active\'',
+    [userId],
   );
 
   const emailStats = await query(
@@ -106,7 +106,7 @@ const getUserById = async (userId) => {
        COUNT(*) FILTER (WHERE status = 'queued')::int as queued
      FROM email_logs
      WHERE user_id = $1`,
-    [userId]
+    [userId],
   );
 
   return {
@@ -126,7 +126,7 @@ const suspendUser = async (userId, adminIp) => {
     `UPDATE users SET is_active = false, updated_at = NOW()
      WHERE id = $1 AND is_active = true
      RETURNING id, name, email, is_active`,
-    [userId]
+    [userId],
   );
 
   if (!result.rows[0]) {
@@ -151,7 +151,7 @@ const activateUser = async (userId, adminIp) => {
     `UPDATE users SET is_active = true, updated_at = NOW()
      WHERE id = $1 AND is_active = false
      RETURNING id, name, email, is_active`,
-    [userId]
+    [userId],
   );
 
   if (!result.rows[0]) {
@@ -190,7 +190,7 @@ const changePlan = async (userId, planId, adminIp) => {
        plan_started_at = NOW(),
        updated_at = NOW()
      RETURNING *`,
-    [userId, planId]
+    [userId, planId],
   );
 
   // Invalidate cache

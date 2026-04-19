@@ -11,17 +11,17 @@ const { AppError } = require('../../middleware/errorHandler');
 const listPlans = async () => {
   const result = await query(
     `SELECT p.*, (SELECT COUNT(*) FROM user_plans up WHERE up.plan_id = p.id)::int as user_count
-     FROM plans p ORDER BY p.created_at ASC`
+     FROM plans p ORDER BY p.created_at ASC`,
   );
   return result.rows;
 };
 
 const assignPlan = async (userId, planId, adminIp) => {
   const user = await query('SELECT id, email FROM users WHERE id = $1', [userId]);
-  if (!user.rows[0]) throw new AppError('User not found.', 404, 'USER_NOT_FOUND');
+  if (!user.rows[0]) {throw new AppError('User not found.', 404, 'USER_NOT_FOUND');}
 
   const plan = await query('SELECT id, name, display_name FROM plans WHERE id = $1', [planId]);
-  if (!plan.rows[0]) throw new AppError('Plan not found.', 404, 'PLAN_NOT_FOUND');
+  if (!plan.rows[0]) {throw new AppError('Plan not found.', 404, 'PLAN_NOT_FOUND');}
 
   const result = await query(
     `INSERT INTO user_plans (user_id, plan_id, plan_started_at)
@@ -29,7 +29,7 @@ const assignPlan = async (userId, planId, adminIp) => {
      ON CONFLICT (user_id) DO UPDATE SET
        plan_id = $2, plan_started_at = NOW(), updated_at = NOW()
      RETURNING *`,
-    [userId, planId]
+    [userId, planId],
   );
 
   await cache.invalidateUserPlanCache(userId);
@@ -46,13 +46,13 @@ const extendPlan = async (userId, days, adminIp) => {
   }
 
   const user = await query('SELECT id, email FROM users WHERE id = $1', [userId]);
-  if (!user.rows[0]) throw new AppError('User not found.', 404, 'USER_NOT_FOUND');
+  if (!user.rows[0]) {throw new AppError('User not found.', 404, 'USER_NOT_FOUND');}
 
   const existing = await query(
     `SELECT up.*, p.name as plan_name FROM user_plans up
-     JOIN plans p ON up.plan_id = p.id WHERE up.user_id = $1`, [userId]
+     JOIN plans p ON up.plan_id = p.id WHERE up.user_id = $1`, [userId],
   );
-  if (!existing.rows[0]) throw new AppError('User has no plan assigned.', 404, 'NO_PLAN');
+  if (!existing.rows[0]) {throw new AppError('User has no plan assigned.', 404, 'NO_PLAN');}
 
   // If plan_expires_at is NULL or in the past, extend from now; otherwise extend from current expiry
   const result = await query(
@@ -64,7 +64,7 @@ const extendPlan = async (userId, days, adminIp) => {
        updated_at = NOW()
      WHERE user_id = $1
      RETURNING *`,
-    [userId, days]
+    [userId, days],
   );
 
   await cache.invalidateUserPlanCache(userId);
