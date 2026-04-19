@@ -4,6 +4,7 @@
  */
 
 const config = require('../config');
+const logger = require('../utils/logger');
 
 class AppError extends Error {
   constructor(message, statusCode, errorCode, data) {
@@ -37,7 +38,15 @@ const errorHandler = (err, req, res, _next) => {
     response.error.stack = err.stack;
   }
 
-  console.error(`[ERROR] ${statusCode} - ${err.message} - ${req.originalUrl} - ${req.method} - ${req.ip}`);
+  logger.error('Request error', {
+    statusCode,
+    errorCode,
+    message: err.message,
+    url: req.originalUrl,
+    method: req.method,
+    ip: req.ip,
+    requestId: req.id,
+  });
 
   res.status(statusCode).json(response);
 };

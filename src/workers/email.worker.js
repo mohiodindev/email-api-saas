@@ -147,7 +147,136 @@ const getFallbackTransporter = async () => {
 /**
  * Build the mailOptions object (common to all provider attempts).
  */
-const buildMailOptions = ({ from, recipients, subject, text, html, emailLogId, dkimConfig }) => {
+const processEmailJob = async (job) => {
+  const { emailLogId, userId, ratePerSecond, domainId, from, to, subject, text, html } = job.data;
+
+  // LAYER 3: Final safety gate - Check plan expiration at job execution
+  // This prevents any expired-plan jobs from executing even if they reached the queue
+  try {
+    const userPlan = await userPlanRepository.getUserPlan(userId);
+    if (!userPlan) {
+      logger.warn('Worker: Job blocked - No plan found', {
+        jobId: job.id,
+        emailLogId,
+        userId,
+      });
+      // Mark as failed and do NOT retry
+      await emailLogRepository.updateStatus(emailLogId, {
+        status: 'failed',
+        errorMessage: 'Email blocked: No active subscription plan',
+      });
+      return { status: 'blocked', reason: 'NO_PLAN' };
+    }
+
+    if (isPlanExpired(userPlan.plan_expires_at)) {
+      logger.warn('Worker: Job blocked - Plan expired', {
+        jobId: job.id,
+        emailLogId,
+        userId,
+        planId: userPlan.plan_id,
+        expiredAt: userPlan.plan_expires_at,
+      });
+      // Mark as failed and do NOT retry
+      await emailLogRepository.updateStatus(emailLogId, {
+        status: 'failed',
+        errorMessage: 'Email blocked: Subscription plan has expired',
+      });
+      return { status: 'blocked', reason: 'PLAN_EXPIRED' };
+    }
+  } catch (error) {
+    // FAIL-CLOSED: If we can't verify plan status, block the job
+    logger.error('Worker: Plan verification failed - blocking job', {
+      jobId: job.id,
+      emailLogId,
+      userId,
+      error: error.message,
+    });
+    await emailLogRepository.updateStatus(emailLogId, {
+      status: 'failed',
+      errorMessage: 'Email blocked: Unable to verify subscription status',
+    });
+    return { status: 'blocked', reason: 'PLAN_VERIFICATION_ERROR' };
+  }
+
+  logger.info('Processing email job', {
+    jobId: job.id,
+    emailLogId,
+    from,
+    to,
+    attempt: job.attemptsMade + 1,
+  });
+
+  // --- Per-user rate limiting (token bucket) ---
+  if (userId && ratePerSecond) {
+    const rateResult = await rateLimiter.acquireToken(userId, ratePerSecond);
+
+    if (!rateResult.allowed) {
+      // Delay the job and retry instead of failing
+      const delayMs = rateResult.retryAfterMs || 1000;
+      logger.info('Rate limited — delaying job', {
+        jobId: job.id,
+        emailLogId,
+        userId,
+        delayMs,
+      });
+      await job.moveToDelayed(Date.now() + delayMs, job.token);
+      // Throw a special error that BullMQ recognizes as a delay (not a failure)
+      const err = new Error('Rate limited — job delayed');
+      err.name = 'DelayedError';
+      throw err;
+    }
+  }
+
+  // --- Populate email_recipients junction table ---
+  const recipients = Array.isArray(to) ? to : [to];
+  try {
+    await emailLogRepository.createRecipients(emailLogId, recipients);
+  } catch (recipientErr) {
+    logger.warn('Failed to create email_recipients entries (non-fatal)', {
+      emailLogId,
+      error: recipientErr.message,
+    });
+  }
+
+  // --- Suppression Check ---
+  const suppressedEntries = await suppressionRepository.findSuppressed(recipients);
+
+  if (suppressedEntries.length > 0) {
+    const suppressedEmails = suppressedEntries.map((e) => e.email);
+    logger.warn('Recipients found in suppression list', {
+      emailLogId,
+      suppressedEmails,
+      reasons: suppressedEntries.map((e) => e.reason),
+    });
+
+    // Mark as blocked
+    await emailLogRepository.updateStatus(emailLogId, {
+      status: 'failed',
+      errorMessage: `Blocked: recipient(s) suppressed — ${suppressedEmails.join(', ')}`,
+    });
+
+    // Return without throwing so BullMQ doesn't retry
+    return { status: 'blocked', suppressedEmails };
+  }
+
+  // --- Load DKIM signing config for this domain ---
+  let dkimConfig;
+  if (domainId) {
+    dkimConfig = await dkimService.buildNodemailerDkim(domainId);
+    if (dkimConfig) {
+      logger.debug('DKIM signing enabled', {
+        emailLogId,
+        domainName: dkimConfig.domainName,
+        selector: dkimConfig.keySelector,
+      });
+    } else {
+      logger.warn('DKIM signing not available for domain', { emailLogId, domainId });
+    }
+  }
+
+  // --- Send via SMTP ---
+  const smtp = await getTransporter();
+
   const mailOptions = {
     from,
     to: recipients.join(', '),
@@ -359,7 +488,16 @@ const processEmailJob = async (job) => {
     html,
   } = job.data;
 
-  logger.info('Processing email job', {
+
+  for (const recipientEmail of recipients) {
+    emailLogRepository.updateRecipientStatus(emailLogId, recipientEmail, { status: 'sent' }).catch((err) => {
+      logger.warn('Failed to update recipient status (non-fatal)', { emailLogId, email: recipientEmail, error: err.message });
+    });
+
+  }
+
+
+  logger.info('Email sent by worker', {
     jobId: job.id,
     emailLogId,
     from,

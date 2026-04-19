@@ -43,8 +43,6 @@ const server = app.listen(config.port, config.host, async () => {
     logger.info('Worker standalone mode — workers not started in API process');
   }
 
-  // Start log retention cleanup job (runs every 6 hours)
-  logRetentionJob.start();
 
   // Start queue monitoring job (default every 60s) — watches BullMQ queue
   // backlog + failed counts and emits operator alerts when thresholds trip.
@@ -53,6 +51,10 @@ const server = app.listen(config.port, config.host, async () => {
   // Start daily domain DNS re-check (default every 24h) — revokes domains
   // whose SPF/DKIM/DMARC records no longer resolve, which suspends sending.
   domainDnsCheckJob.start();
+  // Start log retention cleanup job (BullMQ repeatable, every 6 hours)
+  logRetentionJob.start().catch((err) => {
+    logger.warn('Failed to start log retention job (non-fatal)', { error: err.message });
+  });
 });
 
 // ─── Graceful Shutdown ──────────────────────────────────────────
@@ -78,10 +80,10 @@ const gracefulShutdown = (signal) => {
     // Close shared Redis connection
     await closeSharedRedis();
 
-    // Stop scheduled jobs
-    logRetentionJob.stop();
     queueMonitoringJob.stop();
     domainDnsCheckJob.stop();
+    // Stop log retention job
+    await logRetentionJob.stop();
 
     // Close BullMQ queues
     await emailQueue.close();
