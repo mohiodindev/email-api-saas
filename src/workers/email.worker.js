@@ -230,9 +230,6 @@ const processEmailJob = async (job) => {
     mailOptions.headers['List-Unsubscribe'] = `<${mailtoLink}>, <${unsubUrl}>`;
     mailOptions.headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
     
-    // Additional deliverability headers
-    mailOptions.headers['Precedence'] = 'bulk';
-    
     logger.debug('List-Unsubscribe headers added', { emailLogId, unsubUrl });
   }
 

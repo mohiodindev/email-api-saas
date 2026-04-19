@@ -42,29 +42,18 @@ const globalLimiter = rateLimit({
 });
 app.use(globalLimiter);
 
-// ─── Raw Body Capture for Webhooks (MUST be before express.json()) ───
-// TASK 5: Webhook signature verification requires raw body
-// Capture raw buffer for webhook routes before JSON parsing
-app.use((req, res, next) => {
-  // Only capture raw body for webhook routes
-  if (req.path.includes('/webhooks/')) {
-    let rawBody = '';
-    req.setEncoding('utf8');
-    req.on('data', (chunk) => {
-      rawBody += chunk;
-    });
-    req.on('end', () => {
-      req.rawBody = rawBody;
-      next();
-    });
-  } else {
-    next();
-  }
-});
-
 // ─── Body Parsing ───────────────────────────────────────────────
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+// Webhook routes need the raw body for HMAC signature verification.
+// The verify callback captures it without interfering with JSON parsing.
+app.use(express.json({
+  limit: "10kb",
+  verify: (req, _res, buf) => {
+    if (req.url && req.url.includes('/webhooks/')) {
+      req.rawBody = buf.toString('utf8');
+    }
+  },
+}));
+app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 
 // ─── Compression ────────────────────────────────────────────────
 app.use(compression());
@@ -94,6 +83,10 @@ app.set('trust proxy', 1);
 
 // Register Swagger UI at /api-docs
 setupSwagger(app);
+
+// Admin Control Plane (mounted BEFORE user routes to avoid catch-all conflicts)
+const adminRoutes = require('./admin/routes');
+app.use('/api/v1/admin', adminRoutes);
 
 app.use('/api/v1', routes);
 

@@ -31,6 +31,7 @@ router.get('/verify/:token', validateVerifyEmail, authController.verifyEmail);
 router.post('/forgot-password', validateForgotPassword, authController.forgotPassword);
 router.post('/reset-password', validateResetPassword, authController.resetPassword);
 router.post('/refresh-token', validateRefreshToken, authController.refreshToken);
+router.post('/logout', validateRefreshToken, authController.logout);
 
 // Protected routes
 router.get('/profile', authenticate, authController.getProfile);

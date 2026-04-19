@@ -105,6 +105,19 @@ const refreshToken = async (req, res, next) => {
   }
 };
 
+const logout = async (req, res, next) => {
+  try {
+    const { refreshToken: token } = req.body;
+    await authService.logout(token);
+
+    return success(res, {
+      message: 'Logged out successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const getProfile = async (req, res, next) => {
   try {
     const profile = await authService.getProfile(req.user.id);
@@ -122,5 +135,6 @@ module.exports = {
   forgotPassword,
   resetPassword,
   refreshToken,
+  logout,
   getProfile,
 };
