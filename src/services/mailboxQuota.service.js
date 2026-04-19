@@ -178,7 +178,7 @@ const checkAndIncrement = async (mailbox) => {
  * check-and-increment (e.g. DB insert into email_logs failed).
  */
 const decrementCounters = async (mailboxId) => {
-  if (!mailboxId) return;
+  if (!mailboxId) {return;}
   try {
     const client = getSharedRedis();
     await client.decr(dailyRedisKey(mailboxId));
@@ -196,7 +196,7 @@ const decrementCounters = async (mailboxId) => {
  * Returns { daily, monthly, limits }.
  */
 const getUsage = async (mailbox) => {
-  if (!mailbox?.id) return { daily: 0, monthly: 0, limits: resolveLimits(mailbox) };
+  if (!mailbox?.id) {return { daily: 0, monthly: 0, limits: resolveLimits(mailbox) };}
   try {
     const client = getSharedRedis();
     const [d, m] = await client.mget(

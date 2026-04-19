@@ -94,14 +94,14 @@ const getSystemHealth = async () => {
          COUNT(*)::int as total_users,
          COUNT(*) FILTER (WHERE is_active = true)::int as active_users,
          COUNT(*) FILTER (WHERE is_active = false)::int as suspended_users
-       FROM users`
+       FROM users`,
     );
 
     const emailStats = await query(
       `SELECT
          COUNT(*)::int as total_emails,
          COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE)::int as emails_today
-       FROM email_logs`
+       FROM email_logs`,
     );
 
     results.checks.stats = {

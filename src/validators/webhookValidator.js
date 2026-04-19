@@ -39,8 +39,8 @@ const validateCreateWebhook = (req, res, next) => {
     errors.push({ field: 'description', message: '"description" must be a string ≤ 500 chars.' });
   }
 
-  if (errors.length) throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);
-  if (url) req.body.url = url.trim();
+  if (errors.length) {throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);}
+  if (url) {req.body.url = url.trim();}
   next();
 };
 
@@ -80,8 +80,8 @@ const validateUpdateWebhook = (req, res, next) => {
     }
   }
 
-  if (errors.length) throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);
-  if (url) req.body.url = url.trim();
+  if (errors.length) {throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);}
+  if (url) {req.body.url = url.trim();}
   next();
 };
 
@@ -113,7 +113,7 @@ const validateListEvents = (req, res, next) => {
     errors.push({ field: 'status', message: `"status" must be one of: ${VALID_STATUSES.join(', ')}.` });
   }
 
-  if (errors.length) throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);
+  if (errors.length) {throw new AppError('Validation failed.', 400, 'VALIDATION_ERROR', errors);}
   next();
 };
 

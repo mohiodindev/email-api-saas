@@ -75,7 +75,7 @@ const updateWebhook = async (id, userId, fields) => {
       values.push(fields[key]);
     }
   }
-  if (clauses.length === 0) return findWebhookById(id, userId);
+  if (clauses.length === 0) {return findWebhookById(id, userId);}
 
   clauses.push('updated_at = NOW()');
   values.push(id, userId);

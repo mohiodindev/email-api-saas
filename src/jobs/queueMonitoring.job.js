@@ -109,7 +109,7 @@ const checkOnce = async () => {
   const results = [];
   for (const q of QUEUES) {
     const r = await checkQueue(q);
-    if (r) results.push(r);
+    if (r) {results.push(r);}
   }
 
   logger.info('Queue monitoring pass complete', {
@@ -131,7 +131,7 @@ let intervalHandle = null;
  * @param {number} [intervalMs] override the configured interval
  */
 const start = (intervalMs = config.monitoring.intervalMs) => {
-  if (intervalHandle) return; // already running
+  if (intervalHandle) {return;} // already running
 
   // Fire one pass immediately so fresh problems aren't hidden by the first interval.
   checkOnce().catch((err) =>
@@ -144,7 +144,7 @@ const start = (intervalMs = config.monitoring.intervalMs) => {
     );
   }, intervalMs);
   // Don't keep Node.js alive just for this timer during graceful shutdown.
-  if (typeof intervalHandle.unref === 'function') intervalHandle.unref();
+  if (typeof intervalHandle.unref === 'function') {intervalHandle.unref();}
 
   logger.info('Queue monitoring job scheduled', {
     intervalMs,

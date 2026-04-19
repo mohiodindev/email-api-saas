@@ -72,9 +72,9 @@ const config = {
   monitoring: {
     // Operator webhook receiver (Slack/PagerDuty/custom). Leave blank to
     // disable outbound alerting — the job still logs locally.
-    alertUrl: process.env.MONITORING_ALERT_URL || "",
+    alertUrl: process.env.MONITORING_ALERT_URL || '',
     // HMAC-SHA256 signing secret. Required when alertUrl is set.
-    alertSecret: process.env.MONITORING_ALERT_SECRET || "",
+    alertSecret: process.env.MONITORING_ALERT_SECRET || '',
     // Polling cadence (ms). Default 60s.
     intervalMs: parseInt(process.env.MONITORING_INTERVAL_MS, 10) || 60 * 1000,
     // Cooldown per (queue, metric) to prevent alert storms. Default 5 min.
@@ -91,20 +91,20 @@ const config = {
   s3: {
     // Bucket used for inbound email attachments. Leave blank to disable
     // attachment upload (LMTP service will store metadata only — bytes lost).
-    bucket: process.env.S3_BUCKET || "",
-    region: process.env.S3_REGION || process.env.AWS_REGION || "us-east-1",
+    bucket: process.env.S3_BUCKET || '',
+    region: process.env.S3_REGION || process.env.AWS_REGION || 'us-east-1',
     // Custom endpoint for MinIO / Cloudflare R2 / DigitalOcean Spaces.
     // Leave blank to use AWS public S3 endpoints.
     endpoint: process.env.S3_ENDPOINT || undefined,
     // Required for MinIO / most non-AWS S3-compatible services.
-    forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
+    forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
     accessKeyId: process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID || undefined,
     secretAccessKey:
       process.env.S3_SECRET_ACCESS_KEY ||
       process.env.AWS_SECRET_ACCESS_KEY ||
       undefined,
     // Optional key prefix inside the bucket (e.g. "attachments/").
-    prefix: process.env.S3_PREFIX || "attachments/",
+    prefix: process.env.S3_PREFIX || 'attachments/',
     // TTL for generated signed download URLs.
     signedUrlTtlSeconds:
       parseInt(process.env.S3_SIGNED_URL_TTL_SECONDS, 10) || 300,

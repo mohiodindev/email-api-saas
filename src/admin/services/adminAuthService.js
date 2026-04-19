@@ -24,7 +24,7 @@ const login = async (email, password) => {
   const result = await query(
     `SELECT id, email, password_hash, role, is_active
      FROM admin_users WHERE email = $1`,
-    [email.toLowerCase().trim()]
+    [email.toLowerCase().trim()],
   );
 
   const admin = result.rows[0];
@@ -43,8 +43,8 @@ const login = async (email, password) => {
 
   // Update last_login_at
   await query(
-    `UPDATE admin_users SET last_login_at = NOW() WHERE id = $1`,
-    [admin.id]
+    'UPDATE admin_users SET last_login_at = NOW() WHERE id = $1',
+    [admin.id],
   );
 
   // Generate admin JWT with separate secret
@@ -58,7 +58,7 @@ const login = async (email, password) => {
       jti,
     },
     config.admin.jwtSecret,
-    { expiresIn: config.admin.jwtExpiresIn }
+    { expiresIn: config.admin.jwtExpiresIn },
   );
 
   logger.info('Admin login successful', { adminId: admin.id, email: admin.email, role: admin.role });
@@ -90,7 +90,7 @@ const getMe = async (adminUserId) => {
   const result = await query(
     `SELECT id, email, role, is_active, last_login_at, created_at, updated_at
      FROM admin_users WHERE id = $1`,
-    [adminUserId]
+    [adminUserId],
   );
 
   if (!result.rows[0]) {

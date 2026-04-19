@@ -28,7 +28,7 @@ const listApiKeys = async ({ limit = 50, offset = 0, userId, status } = {}) => {
      JOIN domains d ON ak.domain_id = d.id
      JOIN users u ON ak.user_id = u.id
      ${wc} ORDER BY ak.created_at DESC LIMIT $${pi} OFFSET $${pi + 1}`,
-    [...values, limit, offset]
+    [...values, limit, offset],
   );
 
   return { apiKeys: result.rows, total: parseInt(countResult.rows[0].total, 10), limit, offset };
@@ -37,16 +37,16 @@ const listApiKeys = async ({ limit = 50, offset = 0, userId, status } = {}) => {
 const revokeApiKey = async (keyId, adminIp) => {
   const existing = await query(
     `SELECT ak.id, ak.key_hash, ak.key_name, ak.key_prefix, ak.user_id, d.domain_name
-     FROM api_keys ak JOIN domains d ON ak.domain_id = d.id WHERE ak.id = $1`, [keyId]
+     FROM api_keys ak JOIN domains d ON ak.domain_id = d.id WHERE ak.id = $1`, [keyId],
   );
-  if (!existing.rows[0]) throw new AppError('API key not found.', 404, 'API_KEY_NOT_FOUND');
+  if (!existing.rows[0]) {throw new AppError('API key not found.', 404, 'API_KEY_NOT_FOUND');}
 
   const result = await query(
     `UPDATE api_keys SET status = 'revoked', updated_at = NOW() WHERE id = $1
-     RETURNING id, key_name, key_prefix, status`, [keyId]
+     RETURNING id, key_name, key_prefix, status`, [keyId],
   );
 
-  if (existing.rows[0].key_hash) await cache.invalidateApiKeyCache(existing.rows[0].key_hash);
+  if (existing.rows[0].key_hash) {await cache.invalidateApiKeyCache(existing.rows[0].key_hash);}
   await auditService.logAction('api_key.revoke', 'api_key', keyId, {
     keyName: existing.rows[0].key_name, userId: existing.rows[0].user_id,
   }, adminIp);
@@ -57,13 +57,13 @@ const revokeApiKey = async (keyId, adminIp) => {
 const regenerateApiKey = async (keyId, adminIp) => {
   const existing = await query(
     `SELECT ak.*, d.domain_name FROM api_keys ak
-     JOIN domains d ON ak.domain_id = d.id WHERE ak.id = $1`, [keyId]
+     JOIN domains d ON ak.domain_id = d.id WHERE ak.id = $1`, [keyId],
   );
-  if (!existing.rows[0]) throw new AppError('API key not found.', 404, 'API_KEY_NOT_FOUND');
+  if (!existing.rows[0]) {throw new AppError('API key not found.', 404, 'API_KEY_NOT_FOUND');}
   const oldKey = existing.rows[0];
 
-  await query(`UPDATE api_keys SET status = 'revoked', updated_at = NOW() WHERE id = $1`, [keyId]);
-  if (oldKey.key_hash) await cache.invalidateApiKeyCache(oldKey.key_hash);
+  await query('UPDATE api_keys SET status = \'revoked\', updated_at = NOW() WHERE id = $1', [keyId]);
+  if (oldKey.key_hash) {await cache.invalidateApiKeyCache(oldKey.key_hash);}
 
   const rawKey = `eak_${crypto.randomBytes(32).toString('hex')}`;
   const keyPrefix = rawKey.substring(0, 8);
@@ -73,7 +73,7 @@ const regenerateApiKey = async (keyId, adminIp) => {
     `INSERT INTO api_keys (user_id, domain_id, key_name, key_prefix, key_hash, expires_at)
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id, key_name, key_prefix, status, expires_at, created_at`,
-    [oldKey.user_id, oldKey.domain_id, oldKey.key_name, keyPrefix, keyHash, oldKey.expires_at]
+    [oldKey.user_id, oldKey.domain_id, oldKey.key_name, keyPrefix, keyHash, oldKey.expires_at],
   );
 
   await auditService.logAction('api_key.regenerate', 'api_key', keyId, {

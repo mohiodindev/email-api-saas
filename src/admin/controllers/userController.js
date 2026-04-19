@@ -40,7 +40,7 @@ const activateUser = async (req, res, next) => {
 const changePlan = async (req, res, next) => {
   try {
     const { planId } = req.body;
-    if (!planId) return next(new (require('../../middleware/errorHandler').AppError)('planId is required.', 400, 'VALIDATION_ERROR'));
+    if (!planId) {return next(new (require('../../middleware/errorHandler').AppError)('planId is required.', 400, 'VALIDATION_ERROR'));}
     const result = await adminUserService.changePlan(req.params.id, planId, req.adminIp);
     return success(res, { message: 'Plan changed.', ...result });
   } catch (err) { next(err); }

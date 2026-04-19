@@ -28,7 +28,7 @@ const handleUnsubscribe = async (req, res) => {
 
     if (!emailLog) {
       return res.status(404).send(
-        '<html><body><h1>Unsubscribe</h1><p>This unsubscribe link is no longer valid.</p></body></html>'
+        '<html><body><h1>Unsubscribe</h1><p>This unsubscribe link is no longer valid.</p></body></html>',
       );
     }
 
@@ -74,7 +74,7 @@ const handleUnsubscribe = async (req, res) => {
   } catch (err) {
     logger.error('Unsubscribe error', { emailLogId, error: err.message });
     return res.status(500).send(
-      '<html><body><h1>Something went wrong</h1><p>Please try again later.</p></body></html>'
+      '<html><body><h1>Something went wrong</h1><p>Please try again later.</p></body></html>',
     );
   }
 };

@@ -46,14 +46,14 @@ app.use(globalLimiter);
 // Webhook routes need the raw body for HMAC signature verification.
 // The verify callback captures it without interfering with JSON parsing.
 app.use(express.json({
-  limit: "10kb",
+  limit: '10kb',
   verify: (req, _res, buf) => {
     if (req.url && req.url.includes('/webhooks/')) {
       req.rawBody = buf.toString('utf8');
     }
   },
 }));
-app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // ─── Compression ────────────────────────────────────────────────
 app.use(compression());
@@ -87,6 +87,10 @@ setupSwagger(app);
 // Admin Control Plane (mounted BEFORE user routes to avoid catch-all conflicts)
 const adminRoutes = require('./admin/routes');
 app.use('/api/v1/admin', adminRoutes);
+
+// Internal endpoints (Dovecot auth bridge — restricted to localhost/shared secret)
+const dovecotAuthRoutes = require('./routes/dovecotAuth');
+app.use('/internal/dovecot', dovecotAuthRoutes);
 
 app.use('/api/v1', routes);
 

@@ -14,7 +14,7 @@ const login = async (req, res, next) => {
     await auditService.logAction(
       'admin.login', 'admin_user', result.admin.id,
       { email: result.admin.email, role: result.admin.role },
-      req.ip || 'unknown', result.admin.id, 'jwt'
+      req.ip || 'unknown', result.admin.id, 'jwt',
     );
 
     return success(res, result);
@@ -30,7 +30,7 @@ const logout = async (req, res, next) => {
     await auditService.logAction(
       'admin.logout', 'admin_user', req.adminUserId,
       { email: req.adminEmail },
-      req.adminIp, req.adminUserId, req.authMethod
+      req.adminIp, req.adminUserId, req.authMethod,
     );
 
     return success(res, { message: 'Logged out successfully.' });

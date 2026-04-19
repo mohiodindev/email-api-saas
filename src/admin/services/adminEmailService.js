@@ -36,7 +36,7 @@ const listEmails = async ({ limit = 50, offset = 0, status, domainId, userId } =
 
   const countResult = await query(
     `SELECT COUNT(*) as total FROM email_logs el ${whereClause}`,
-    values
+    values,
   );
 
   const result = await query(
@@ -52,7 +52,7 @@ const listEmails = async ({ limit = 50, offset = 0, status, domainId, userId } =
      ${whereClause}
      ORDER BY el.created_at DESC
      LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`,
-    [...values, limit, offset]
+    [...values, limit, offset],
   );
 
   return {
@@ -73,7 +73,7 @@ const getEmailById = async (emailId) => {
      JOIN domains d ON el.domain_id = d.id
      JOIN users u ON el.user_id = u.id
      WHERE el.id = $1`,
-    [emailId]
+    [emailId],
   );
 
   if (!result.rows[0]) {

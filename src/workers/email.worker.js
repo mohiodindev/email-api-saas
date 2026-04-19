@@ -31,6 +31,7 @@ const { classifySmtpError, getRetryStrategy } = require('../utils/smtpErrorClass
 const logger = require('../utils/logger');
 const { EMAIL_QUEUE_NAME } = require('../queues/emailQueue');
 const { isPlanExpired } = require('../middleware/planCheck.middleware');
+const websocketService = require('../services/websocket.service');
 
 // SMTP timeout configuration (ms)
 const SMTP_CONNECTION_TIMEOUT = 30000;
@@ -55,7 +56,7 @@ const transporterPool = new Map();
  * Sent-row hiccup can't delay BullMQ cleanup.
  */
 const syncMailboxSentRow = (mailboxId, emailLogId, status, messageId = null) => {
-  if (!mailboxId) return;
+  if (!mailboxId) {return;}
   mailboxRepository
     .setStatusByEmailLogId(emailLogId, { status, messageId })
     .catch((err) =>
@@ -182,7 +183,7 @@ const buildMailOptions = ({ from, recipients, subject, text, html, emailLogId, d
  * toward its circuit breaker.
  */
 const isProviderLevelFailure = (classification) => {
-  if (!classification) return true; // unknown → count it (conservative)
+  if (!classification) {return true;} // unknown → count it (conservative)
   return (
     classification.category !== 'permanent' &&
     classification.category !== 'suppress'
@@ -369,8 +370,8 @@ const processEmailJob = async (job) => {
     // never-ending "queued" message.
     syncMailboxSentRow(mailboxId, emailLogId, 'failed');
     const result = { status: 'blocked', reason: pre.reason };
-    if (pre.retryAfterSec) result.retryAfterSec = pre.retryAfterSec;
-    if (pre.suppressedEmails) result.suppressedEmails = pre.suppressedEmails;
+    if (pre.retryAfterSec) {result.retryAfterSec = pre.retryAfterSec;}
+    if (pre.suppressedEmails) {result.suppressedEmails = pre.suppressedEmails;}
     return result;
   }
   const { recipients } = pre;
@@ -457,6 +458,16 @@ const processEmailJob = async (job) => {
         providerName: target.providerName,
         attempt: job.attemptsMade + 1,
         providersTried: triedProviders.length,
+      });
+
+      // Real-time WebSocket broadcast
+      websocketService.broadcastEmailEvent(userId, 'email.sent', {
+        emailLogId,
+        messageId: result.info.messageId,
+        from,
+        to: recipients,
+        subject,
+        status: 'sent',
       });
 
       webhookDispatcher.emitEvent({
@@ -574,6 +585,19 @@ const processEmailJob = async (job) => {
     smtpResponse: lastError?.response || null,
   });
 
+  // Real-time WebSocket broadcast for failure/bounce
+  const wsEventType = isRecipientPermanent ? 'email.bounced' : 'email.failed';
+  websocketService.broadcastEmailEvent(userId, wsEventType, {
+    emailLogId,
+    from,
+    to: recipients,
+    subject,
+    status: 'failed',
+    reason: classification.reason,
+    category: classification.category,
+    permanent: stoppedOnPermanent,
+  });
+
   // ─── (4) Webhook ────────────────────────────────────────────
   // email.bounced = permanent recipient-side failure (suppressed).
   // email.failed  = everything else (transient-exhausted, auth, unknown).
@@ -633,7 +657,7 @@ const createEmailWorker = () => {
   });
 
   worker.on('failed', async (job, err) => {
-    if (err.name === 'DelayedError') return;
+    if (err.name === 'DelayedError') {return;}
 
     logger.error('Email job failed', {
       jobId: job?.id,
