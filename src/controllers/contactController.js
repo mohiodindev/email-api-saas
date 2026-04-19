@@ -32,7 +32,7 @@ const getLists = async (req, res, next) => {
 
 const getList = async (req, res, next) => {
   try {
-    const list = await contactService.getList(req.user.id, req.params.id);
+    const list = await contactService.getList(req.user.id, req.params.listId);
     res.json({ success: true, data: { list } });
   } catch (err) {
     next(err);
@@ -41,7 +41,7 @@ const getList = async (req, res, next) => {
 
 const updateList = async (req, res, next) => {
   try {
-    const list = await contactService.updateList(req.user.id, req.params.id, {
+    const list = await contactService.updateList(req.user.id, req.params.listId, {
       name: req.body.name,
       description: req.body.description,
     });
@@ -53,7 +53,7 @@ const updateList = async (req, res, next) => {
 
 const deleteList = async (req, res, next) => {
   try {
-    await contactService.deleteList(req.user.id, req.params.id);
+    await contactService.deleteList(req.user.id, req.params.listId);
     res.json({ success: true, message: 'Contact list deleted.' });
   } catch (err) {
     next(err);

@@ -31,7 +31,7 @@ echo ""
 # ── 1. Install Dovecot ──────────────────────────────────────────
 echo "[1/7] Installing Dovecot..."
 apt-get update -qq
-apt-get install -y dovecot-imapd dovecot-pop3d dovecot-lmtpd dovecot-core curl
+apt-get install -y dovecot-imapd dovecot-pop3d dovecot-lmtpd dovecot-core curl jq
 
 # ── 2. Create vmail user ────────────────────────────────────────
 echo "[2/7] Creating vmail user..."
@@ -88,12 +88,19 @@ if [ -z "$USERNAME" ] || [ -z "$PASSWORD" ]; then
   exit 2  # permanent failure
 fi
 
+# Build JSON payload safely using jq (prevents shell injection)
+JSON_PAYLOAD=$(jq -n \
+  --arg u "$USERNAME" \
+  --arg p "$PASSWORD" \
+  --arg proto "${AUTH_PROTOCOL:-imap}" \
+  '{username: $u, password: $p, protocol: $proto}')
+
 # Call our auth bridge
 RESPONSE=$(curl -s -w "\n%{http_code}" \
   -X POST "${API_URL}/internal/dovecot/auth" \
   -H "Content-Type: application/json" \
   -H "X-Dovecot-Auth-Secret: ${SECRET}" \
-  -d "{\"username\":\"${USERNAME}\",\"password\":\"${PASSWORD}\",\"protocol\":\"${AUTH_PROTOCOL:-imap}\"}" \
+  -d "$JSON_PAYLOAD" \
   --connect-timeout 5 --max-time 10 2>/dev/null) || {
   exit 111  # temporary failure — Dovecot will retry
 }
