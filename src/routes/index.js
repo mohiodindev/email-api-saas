@@ -42,7 +42,14 @@ router.use('/t', trackingPublic);
 router.use('/auth', authRoutes);
 router.use('/domains', domainRoutes);
 router.use('/api-keys', apiKeyRoutes);
+
+// Bounce webhook endpoints (public — provider-signed)
+// MUST be before webhookRoutes which has router.use(authenticate) inside
+router.use('/webhooks', bounceWebhookRoutes);
+
+// Tenant webhook management (JWT auth — has router.use(authenticate) inside)
 router.use('/webhooks', webhookRoutes);
+
 router.use('/mailboxes', mailboxRoutes);
 router.use('/contacts', contactRoutes);
 
@@ -53,9 +60,6 @@ router.use('/organizations', authenticate, organizationRoutes);
 
 // Email validation (API key auth)
 router.use('/validate', authenticateApiKey, emailValidationRoutes);
-
-// Bounce webhook endpoints (public — provider-signed)
-router.use('/webhooks', bounceWebhookRoutes);
 
 // Bounce events (JWT auth — tenant-facing)
 router.get('/bounces', authenticate, bounceCtrl.listBounces);
