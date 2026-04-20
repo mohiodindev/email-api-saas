@@ -45,12 +45,8 @@ router.use('/api-keys', apiKeyRoutes);
 router.use('/webhooks', webhookRoutes);
 router.use('/mailboxes', mailboxRoutes);
 router.use('/contacts', contactRoutes);
-router.use('/', analyticsRoutes);
-router.use('/', emailRoutes);
-// Tenant-scoped tracking endpoint (API-key auth): /emails/:logId/tracking
-router.use('/', trackingTenant);
 
-// ─── New Modules ──────────────────────────────────────────────
+// ─── New Modules (must be BEFORE catch-all '/' mounts) ───────
 
 // Organizations / Teams (JWT auth)
 router.use('/organizations', authenticate, organizationRoutes);
@@ -65,11 +61,19 @@ router.use('/webhooks', bounceWebhookRoutes);
 router.get('/bounces', authenticate, bounceCtrl.listBounces);
 router.get('/bounces/stats', authenticate, bounceCtrl.getBounceStats);
 
-// Billing (JWT auth — except webhook)
+// Billing webhook (public — Stripe-signed) — MUST be before /billing JWT guard
+router.post('/billing/webhook', billingCtrl.handleWebhook);
+
+// Billing (JWT auth)
 router.use('/billing', authenticate, billingRoutes);
-router.post('/billing/webhook', billingCtrl.handleWebhook); // Public — Stripe-signed
 
 // Inbound email parsing (API key auth)
 router.use('/inbound', authenticateApiKey, inboundRoutes);
+
+// ─── Catch-all '/' mounts (match all remaining paths) ───────
+router.use('/', analyticsRoutes);
+router.use('/', emailRoutes);
+// Tenant-scoped tracking endpoint (API-key auth): /emails/:logId/tracking
+router.use('/', trackingTenant);
 
 module.exports = router;

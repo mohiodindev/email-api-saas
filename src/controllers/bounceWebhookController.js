@@ -25,11 +25,18 @@ const handleSes = async (req, res, next) => {
       logger.info('SES SNS subscription confirmation received', {
         subscribeUrl: result.subscribeUrl,
       });
-      // Auto-confirm by fetching the URL
+      // Auto-confirm by fetching the URL — validate domain to prevent SSRF
       if (result.subscribeUrl) {
         try {
-          const https = require('https');
-          https.get(result.subscribeUrl);
+          const url = new URL(result.subscribeUrl);
+          if (url.protocol === 'https:' && url.hostname.endsWith('.amazonaws.com')) {
+            const https = require('https');
+            https.get(result.subscribeUrl);
+          } else {
+            logger.warn('Rejected SNS subscribe URL — invalid domain', {
+              url: result.subscribeUrl,
+            });
+          }
         } catch {
           // Non-critical — log and continue
         }
