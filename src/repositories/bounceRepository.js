@@ -93,23 +93,30 @@ const getStats = async (userId, { days = 30 } = {}) => {
 
 // ── Suppression integration ──────────────────────────────────
 
-const addToSuppressionList = async (userId, email, reason) => {
+const addToSuppressionList = async (_userId, email, reason) => {
+  // Map detailed reason to enum value (bounce, complaint, manual, unsubscribe)
+  let enumReason = 'bounce';
+  if (reason && reason.startsWith('complaint')) {enumReason = 'complaint';}
+  else if (reason === 'unsubscribe') {enumReason = 'unsubscribe';}
+  else if (reason === 'manual') {enumReason = 'manual';}
+
   const result = await query(
-    `INSERT INTO suppression_list (user_id, email, reason)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (user_id, email) DO UPDATE SET reason = $3, updated_at = NOW()
+    `INSERT INTO suppression_list (email, reason, source)
+     VALUES ($1, $2::suppression_reason, $3)
+     ON CONFLICT (email) DO UPDATE SET reason = $2::suppression_reason, source = $3
      RETURNING *`,
-    [userId, email, reason],
+    [email, enumReason, reason],
   );
   return result.rows[0];
 };
 
-const isEmailSuppressed = async (userId, email) => {
+const isEmailSuppressed = async (_userId, email) => {
+  // suppression_list is global (no user_id column) — check by email only
   const result = await query(
     `SELECT id FROM suppression_list
-     WHERE user_id = $1 AND email = $2
+     WHERE email = $1
      LIMIT 1`,
-    [userId, email],
+    [email],
   );
   return result.rowCount > 0;
 };
