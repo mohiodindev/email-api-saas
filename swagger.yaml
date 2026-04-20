@@ -17,6 +17,10 @@ components:
       type: apiKey
       in: header
       name: x-api-key
+    AdminSecretAuth:
+      type: apiKey
+      in: header
+      name: X-Admin-Secret
   responses:
     Unauthorized:
       description: Authentication required or failed
@@ -27,7 +31,9 @@ components:
     ValidationError:
       description: Input validation failed
 paths:
+  # ──────────────────────────────────────────────────────────────
   # Auth routes
+  # ──────────────────────────────────────────────────────────────
   /api/v1/auth/register:
     post:
       tags: [Auth]
@@ -132,7 +138,10 @@ paths:
       responses:
         "200": { description: User profile }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
   # Domains routes
+  # ──────────────────────────────────────────────────────────────
   /api/v1/domains:
     post:
       tags: [Domains]
@@ -149,21 +158,18 @@ paths:
                 domainName: { type: string, example: example.com }
               required: [domainName]
       responses:
-        "201":
-          description: Domain added successfully
+        "201": { description: Domain added successfully }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409":
-          description: Domain already exists
+        "409": { description: Domain already exists }
     get:
       tags: [Domains]
       summary: List all domains for the authenticated user
       security:
         - BearerAuth: []
       responses:
-        "200":
-          description: List of domains
+        "200": { description: List of domains }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/domains/{domainId}:
     get:
@@ -177,8 +183,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200":
-          description: Domain details
+        "200": { description: Domain details }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -193,8 +198,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200":
-          description: Domain deactivated
+        "200": { description: Domain deactivated }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -210,8 +214,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200":
-          description: Domain verified
+        "200": { description: Domain verified }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -227,12 +230,14 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200":
-          description: DNS records checked
+        "200": { description: DNS records checked }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
   # API Keys routes
+  # ──────────────────────────────────────────────────────────────
   /api/v1/api-keys:
     post:
       tags: [API Keys]
@@ -251,8 +256,7 @@ paths:
                 expiresAt: { type: string, format: date-time, nullable: true }
               required: [domainId, keyName]
       responses:
-        "201":
-          description: API key created
+        "201": { description: API key created }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
     get:
@@ -261,8 +265,7 @@ paths:
       security:
         - BearerAuth: []
       responses:
-        "200":
-          description: List of API keys
+        "200": { description: List of API keys }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/api-keys/{keyId}:
     get:
@@ -276,8 +279,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200":
-          description: API key details
+        "200": { description: API key details }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -292,12 +294,14 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200":
-          description: API key revoked
+        "200": { description: API key revoked }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
   # Emails routes
+  # ──────────────────────────────────────────────────────────────
   /api/v1/send-email:
     post:
       tags: [Emails]
@@ -322,8 +326,7 @@ paths:
                 html: { type: string, nullable: true }
               required: [from, to, subject]
       responses:
-        "201":
-          description: Email queued for delivery
+        "201": { description: Email queued for delivery }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/emails:
@@ -341,14 +344,12 @@ paths:
           schema: { type: integer, minimum: 0 }
         - in: query
           name: status
-          schema:
-            { type: string, enum: [queued, sent, delivered, bounced, failed] }
+          schema: { type: string, enum: [queued, sent, delivered, bounced, failed] }
         - in: query
           name: domainId
           schema: { type: string, format: uuid }
       responses:
-        "200":
-          description: List of email logs
+        "200": { description: List of email logs }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/emails/{logId}:
@@ -363,12 +364,14 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200":
-          description: Email log details
+        "200": { description: Email log details }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
   # Analytics routes
+  # ──────────────────────────────────────────────────────────────
   /api/v1/analytics/overview:
     get:
       tags: [Analytics]
@@ -452,7 +455,1278 @@ paths:
         "200": { description: Hourly analytics }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Webhooks (tenant) routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/webhooks:
+    post:
+      tags: [Webhooks]
+      summary: Create a new webhook (signing secret returned once)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url: { type: string, format: uri }
+                events:
+                  type: array
+                  items: { type: string }
+                description: { type: string }
+              required: [url, events]
+      responses:
+        "201": { description: Webhook created with signing secret }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    get:
+      tags: [Webhooks]
+      summary: List all webhooks for the authenticated user
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: List of webhooks }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/webhooks/{id}:
+    get:
+      tags: [Webhooks]
+      summary: Get webhook details
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Webhook details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Webhooks]
+      summary: Update webhook (url, events, isActive, description)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url: { type: string, format: uri }
+                events:
+                  type: array
+                  items: { type: string }
+                isActive: { type: boolean }
+                description: { type: string }
+      responses:
+        "200": { description: Webhook updated }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Webhooks]
+      summary: Delete a webhook
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Webhook deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/webhooks/{id}/rotate:
+    post:
+      tags: [Webhooks]
+      summary: Rotate webhook signing secret (new secret returned once)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: New signing secret }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/webhooks/{id}/events:
+    get:
+      tags: [Webhooks]
+      summary: List delivery attempts for a webhook
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "200": { description: List of delivery attempts }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Mailboxes routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/mailboxes:
+    post:
+      tags: [Mailboxes]
+      summary: Create a mailbox (requires verified domain)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                domainId: { type: string, format: uuid }
+              required: [email, password, domainId]
+      responses:
+        "201": { description: Mailbox created }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    get:
+      tags: [Mailboxes]
+      summary: List mailboxes for the authenticated user
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: List of mailboxes }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/mailboxes/{id}:
+    get:
+      tags: [Mailboxes]
+      summary: Get mailbox details
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Mailbox details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Mailboxes]
+      summary: Delete a mailbox
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Mailbox deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/mailboxes/{id}/password:
+    patch:
+      tags: [Mailboxes]
+      summary: Rotate mailbox password
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password: { type: string }
+              required: [password]
+      responses:
+        "200": { description: Password updated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/mailboxes/{id}/limits:
+    patch:
+      tags: [Mailboxes]
+      summary: Update mailbox send limits
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dailySendLimit: { type: integer }
+                monthlySendLimit: { type: integer }
+      responses:
+        "200": { description: Limits updated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/mailboxes/{id}/usage:
+    get:
+      tags: [Mailboxes]
+      summary: Get mailbox usage statistics
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Mailbox usage stats }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/mailboxes/{id}/active:
+    patch:
+      tags: [Mailboxes]
+      summary: Activate or deactivate a mailbox
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isActive: { type: boolean }
+              required: [isActive]
+      responses:
+        "200": { description: Mailbox status updated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/mailboxes/{id}/send:
+    post:
+      tags: [Mailboxes]
+      summary: Send email via mailbox identity (JWT auth, not API key)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from: { type: string, format: email }
+                to:
+                  oneOf:
+                    - type: string
+                    - type: array
+                      items: { type: string, format: email }
+                subject: { type: string }
+                text: { type: string, nullable: true }
+                html: { type: string, nullable: true }
+              required: [from, to, subject]
+      responses:
+        "201": { description: Email queued }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { description: Mailbox rate limit exceeded }
+  /api/v1/mailboxes/{id}/messages:
+    get:
+      tags: [Mailboxes]
+      summary: List messages in a mailbox (with folder filter)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: folder
+          schema: { type: string, enum: [inbox, sent, drafts, trash, spam] }
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+      responses:
+        "200": { description: List of messages }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/mailboxes/{id}/messages/{messageId}:
+    get:
+      tags: [Mailboxes]
+      summary: Get a message (marks as read)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: messageId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Message details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Mailboxes]
+      summary: Delete a message
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: messageId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Message deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/mailboxes/{id}/messages/{messageId}/move:
+    post:
+      tags: [Mailboxes]
+      summary: Move a message to a different folder
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: messageId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                folder: { type: string }
+              required: [folder]
+      responses:
+        "200": { description: Message moved }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/mailboxes/{id}/messages/{messageId}/attachments/{index}/download:
+    get:
+      tags: [Mailboxes]
+      summary: Download attachment (signed S3 URL or 302 redirect)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: messageId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: index
+          required: true
+          schema: { type: integer }
+        - in: query
+          name: redirect
+          schema: { type: integer, enum: [0, 1] }
+          description: Set to 1 for 302 redirect instead of JSON
+      responses:
+        "200": { description: Signed download URL }
+        "302": { description: Redirect to S3 (when redirect=1) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Contacts routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/contacts:
+    post:
+      tags: [Contacts]
+      summary: Create a contact
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                firstName: { type: string }
+                lastName: { type: string }
+                tags:
+                  type: array
+                  items: { type: string }
+              required: [email]
+      responses:
+        "201": { description: Contact created }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    get:
+      tags: [Contacts]
+      summary: List contacts (search, tag, unsubscribed filters)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: tag
+          schema: { type: string }
+        - in: query
+          name: unsubscribed
+          schema: { type: boolean }
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+      responses:
+        "200": { description: List of contacts }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/contacts/import:
+    post:
+      tags: [Contacts]
+      summary: Import contacts from CSV (bulk upsert)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200": { description: Import results }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/contacts/{id}:
+    get:
+      tags: [Contacts]
+      summary: Get contact details with lists
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Contact details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Contacts]
+      summary: Update a contact
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                tags:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200": { description: Contact updated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Contacts]
+      summary: Delete a contact
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Contact deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Contact Lists routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/contacts/lists:
+    post:
+      tags: [Contact Lists]
+      summary: Create a contact list
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+              required: [name]
+      responses:
+        "201": { description: List created }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    get:
+      tags: [Contact Lists]
+      summary: List all contact lists
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: All contact lists }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/contacts/lists/{listId}:
+    get:
+      tags: [Contact Lists]
+      summary: Get a contact list
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Contact list details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Contact Lists]
+      summary: Update a contact list
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+      responses:
+        "200": { description: List updated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Contact Lists]
+      summary: Delete a contact list
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: List deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/contacts/lists/{listId}/members:
+    get:
+      tags: [Contact Lists]
+      summary: List members of a contact list
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+      responses:
+        "200": { description: List members }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Contact Lists]
+      summary: Add a contact to a list
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contactId: { type: string, format: uuid }
+              required: [contactId]
+      responses:
+        "201": { description: Contact added to list }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/contacts/lists/{listId}/members/{contactId}:
+    delete:
+      tags: [Contact Lists]
+      summary: Remove a contact from a list
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: contactId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Contact removed from list }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Organizations routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/organizations:
+    post:
+      tags: [Organizations]
+      summary: Create an organization
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                slug: { type: string }
+              required: [name]
+      responses:
+        "201": { description: Organization created }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    get:
+      tags: [Organizations]
+      summary: List user's organizations
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: List of organizations }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/organizations/accept-invitation:
+    post:
+      tags: [Organizations]
+      summary: Accept an organization invitation
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token: { type: string }
+              required: [token]
+      responses:
+        "200": { description: Invitation accepted }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/organizations/{orgId}:
+    get:
+      tags: [Organizations]
+      summary: Get organization details
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Organization details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Organizations]
+      summary: Update an organization
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+      responses:
+        "200": { description: Organization updated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Organizations]
+      summary: Delete an organization
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Organization deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/organizations/{orgId}/members:
+    get:
+      tags: [Organizations]
+      summary: List organization members
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: List of members }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/organizations/{orgId}/members/{userId}:
+    patch:
+      tags: [Organizations]
+      summary: Update member role
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { type: string }
+              required: [role]
+      responses:
+        "200": { description: Role updated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Organizations]
+      summary: Remove a member from the organization
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Member removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/organizations/{orgId}/invitations:
+    post:
+      tags: [Organizations]
+      summary: Invite a member to the organization
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                role: { type: string }
+              required: [email]
+      responses:
+        "201": { description: Invitation sent }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    get:
+      tags: [Organizations]
+      summary: List pending invitations
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: List of pending invitations }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/organizations/{orgId}/invitations/{invId}:
+    delete:
+      tags: [Organizations]
+      summary: Revoke an invitation
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: invId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Invitation revoked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Email Validation routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/validate/email:
+    post:
+      tags: [Email Validation]
+      summary: Validate a single email address
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+              required: [email]
+      responses:
+        "200": { description: Validation result }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/validate/email/batch:
+    post:
+      tags: [Email Validation]
+      summary: Validate up to 100 email addresses
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                emails:
+                  type: array
+                  items: { type: string, format: email }
+                  maxItems: 100
+              required: [emails]
+      responses:
+        "200": { description: Batch validation results }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Bounce Webhooks (provider) routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/webhooks/bounce/ses:
+    post:
+      tags: [Bounce Webhooks]
+      summary: Amazon SES SNS bounce/complaint notifications
+      description: Public endpoint authenticated by SNS message signature
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200": { description: Notification processed }
+        "400": { $ref: "#/components/responses/ValidationError" }
+  /api/v1/webhooks/bounce/sendgrid:
+    post:
+      tags: [Bounce Webhooks]
+      summary: SendGrid Event Webhook for bounces
+      description: Public endpoint authenticated by SendGrid signature
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { type: object }
+      responses:
+        "200": { description: Events processed }
+        "400": { $ref: "#/components/responses/ValidationError" }
+  /api/v1/webhooks/bounce/mailgun:
+    post:
+      tags: [Bounce Webhooks]
+      summary: Mailgun bounce/complaint webhook
+      description: Public endpoint authenticated by Mailgun signature
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200": { description: Event processed }
+        "400": { $ref: "#/components/responses/ValidationError" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Bounces (tenant) routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/bounces:
+    get:
+      tags: [Bounces]
+      summary: List bounce events for the authenticated user
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+      responses:
+        "200": { description: List of bounce events }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/bounces/stats:
+    get:
+      tags: [Bounces]
+      summary: Get bounce statistics for the authenticated user
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: Bounce statistics }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Billing routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/billing/webhook:
+    post:
+      tags: [Billing]
+      summary: Stripe webhook handler (public, Stripe-signed)
+      description: Receives Stripe webhook events. Must be mounted with raw body parser.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200": { description: Webhook processed }
+        "400": { description: Invalid signature }
+  /api/v1/billing/checkout:
+    post:
+      tags: [Billing]
+      summary: Create a Stripe checkout session
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                planId: { type: string }
+              required: [planId]
+      responses:
+        "200": { description: Checkout session URL }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/billing/portal:
+    post:
+      tags: [Billing]
+      summary: Create a Stripe billing portal session
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: Portal session URL }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/billing/subscription:
+    get:
+      tags: [Billing]
+      summary: Get active subscription
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: Active subscription details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/billing/subscriptions:
+    get:
+      tags: [Billing]
+      summary: List all subscriptions
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: List of subscriptions }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/billing/cancel:
+    post:
+      tags: [Billing]
+      summary: Cancel subscription at period end
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: Subscription cancelled }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/billing/invoices:
+    get:
+      tags: [Billing]
+      summary: List invoices
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: List of invoices }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/billing/usage:
+    get:
+      tags: [Billing]
+      summary: Get usage records (daily breakdown)
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: Daily usage records }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/billing/usage/summary:
+    get:
+      tags: [Billing]
+      summary: Get usage summary (totals)
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: Usage totals }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/billing/usage/current:
+    get:
+      tags: [Billing]
+      summary: Get current month usage
+      security:
+        - BearerAuth: []
+      responses:
+        "200": { description: Current month usage }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Inbound Email routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/inbound/parse:
+    post:
+      tags: [Inbound Email]
+      summary: Parse a raw RFC822 email and return structured data
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                raw: { type: string, description: Raw RFC822 email content }
+              required: [raw]
+      responses:
+        "200": { description: Parsed email data }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/inbound/webhook:
+    post:
+      tags: [Inbound Email]
+      summary: Receive inbound email from provider webhooks
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200": { description: Inbound email processed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Tracking routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/t/open/{emailLogId}:
+    get:
+      tags: [Tracking]
+      summary: Open tracking pixel (1x1 transparent GIF)
+      description: Public endpoint embedded in emails. Records an open event.
+      parameters:
+        - in: path
+          name: emailLogId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: 1x1 GIF pixel returned }
+  /api/v1/t/click/{slug}:
+    get:
+      tags: [Tracking]
+      summary: Click tracking redirect
+      description: Public endpoint. Redirects to the original URL and records a click event.
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema: { type: string }
+      responses:
+        "302": { description: Redirect to original URL }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/emails/{logId}/tracking:
+    get:
+      tags: [Tracking]
+      summary: List tracking events for an email log
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: path
+          name: logId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: List of tracking events }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Unsubscribe routes
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/unsubscribe/{emailLogId}:
+    get:
+      tags: [Unsubscribe]
+      summary: Show unsubscribe page
+      description: Public endpoint accessed from email unsubscribe links.
+      parameters:
+        - in: path
+          name: emailLogId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Unsubscribe page HTML }
+    post:
+      tags: [Unsubscribe]
+      summary: Process unsubscribe request
+      description: Public endpoint. Adds recipient to suppression list.
+      parameters:
+        - in: path
+          name: emailLogId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Unsubscribed successfully }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
   # Health routes
+  # ──────────────────────────────────────────────────────────────
   /api/v1/health:
     get:
       tags: [Health]
@@ -466,9 +1740,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  status:
-                    type: string
-                    example: ok
+                  status: { type: string, example: ok }
         "500":
           description: Service is not healthy
           content:
@@ -476,9 +1748,985 @@ paths:
               schema:
                 type: object
                 properties:
-                  status:
-                    type: string
-                    example: error
-                  error:
-                    type: string
-                    example: Internal server error
+                  status: { type: string, example: error }
+                  error: { type: string, example: Internal server error }
+
+  # ══════════════════════════════════════════════════════════════
+  # Admin routes
+  # All admin endpoints require X-Admin-Secret header or Admin JWT.
+  # Role-based access: super_admin > support > viewer
+  # ══════════════════════════════════════════════════════════════
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Auth
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/auth/login:
+    post:
+      tags: [Admin Auth]
+      summary: Admin login (returns JWT)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+              required: [email, password]
+      responses:
+        "200": { description: Admin JWT token }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/auth/logout:
+    post:
+      tags: [Admin Auth]
+      summary: Admin logout (blacklist JWT)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      responses:
+        "200": { description: Token blacklisted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/auth/me:
+    get:
+      tags: [Admin Auth]
+      summary: Get current admin profile
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      responses:
+        "200": { description: Admin profile }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Users
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/users:
+    get:
+      tags: [Admin Users]
+      summary: List all users
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200": { description: List of users }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/users/{id}:
+    get:
+      tags: [Admin Users]
+      summary: Get user details
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: User details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/users/{id}/suspend:
+    post:
+      tags: [Admin Users]
+      summary: Suspend a user (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: User suspended }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/users/{id}/activate:
+    post:
+      tags: [Admin Users]
+      summary: Activate a user (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: User activated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/users/{id}/change-plan:
+    post:
+      tags: [Admin Users]
+      summary: Change user's plan (super_admin only)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                planId: { type: string, format: uuid }
+              required: [planId]
+      responses:
+        "200": { description: Plan changed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/users/{id}/assign-plan:
+    post:
+      tags: [Admin Users]
+      summary: Assign a plan to a user (super_admin only)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                planId: { type: string, format: uuid }
+              required: [planId]
+      responses:
+        "200": { description: Plan assigned }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/users/{id}/extend-plan:
+    post:
+      tags: [Admin Users]
+      summary: Extend a user's plan (super_admin only)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days: { type: integer }
+              required: [days]
+      responses:
+        "200": { description: Plan extended }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin System
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/system/health:
+    get:
+      tags: [Admin System]
+      summary: Admin system health check
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      responses:
+        "200": { description: System health details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/system/audit-logs:
+    get:
+      tags: [Admin System]
+      summary: List admin audit logs
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+      responses:
+        "200": { description: List of audit log entries }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Emails
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/emails:
+    get:
+      tags: [Admin Emails]
+      summary: List email logs across all users
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200": { description: List of email logs }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/emails/{id}:
+    get:
+      tags: [Admin Emails]
+      summary: Get email log details
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Email log details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Domains
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/domains:
+    get:
+      tags: [Admin Domains]
+      summary: List all domains across all users
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200": { description: List of domains }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/domains/{id}/verify-force:
+    post:
+      tags: [Admin Domains]
+      summary: Force-verify a domain (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Domain force-verified }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/domains/{id}/suspend:
+    post:
+      tags: [Admin Domains]
+      summary: Suspend a domain (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Domain suspended }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin API Keys
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/api-keys:
+    get:
+      tags: [Admin API Keys]
+      summary: List all API keys across all users
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+      responses:
+        "200": { description: List of API keys }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/api-keys/{id}/revoke:
+    post:
+      tags: [Admin API Keys]
+      summary: Revoke an API key (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: API key revoked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/api-keys/{id}/regenerate:
+    post:
+      tags: [Admin API Keys]
+      summary: Regenerate an API key (super_admin only)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: API key regenerated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Plans
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/plans:
+    get:
+      tags: [Admin Plans]
+      summary: List all plans
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      responses:
+        "200": { description: List of plans }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Suppressions (NEW)
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/suppressions:
+    get:
+      tags: [Admin Suppressions]
+      summary: List global suppression entries
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: reason
+          schema: { type: string, enum: [bounce, complaint, manual, unsubscribe] }
+      responses:
+        "200": { description: List of suppressed emails }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Admin Suppressions]
+      summary: Add email to suppression list (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                reason: { type: string, enum: [bounce, complaint, manual, unsubscribe] }
+                source: { type: string }
+              required: [email]
+      responses:
+        "201": { description: Email suppressed }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { description: Email already suppressed }
+  /api/v1/admin/suppressions/bulk-remove:
+    post:
+      tags: [Admin Suppressions]
+      summary: Bulk remove suppressions by IDs (super_admin only)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items: { type: string, format: uuid }
+              required: [ids]
+      responses:
+        "200": { description: Bulk removal result }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/admin/suppressions/{id}:
+    get:
+      tags: [Admin Suppressions]
+      summary: Get suppression entry details
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Suppression details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [Admin Suppressions]
+      summary: Remove email from suppression list (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Email unsuppressed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Bounce Events (NEW)
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/bounces:
+    get:
+      tags: [Admin Bounces]
+      summary: List bounce events across all users
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: bounce_type
+          schema: { type: string, enum: [hard, soft, complaint, unsubscribe] }
+        - in: query
+          name: provider
+          schema: { type: string }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200": { description: List of bounce events with user info }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/bounces/stats:
+    get:
+      tags: [Admin Bounces]
+      summary: Get bounce statistics (summary, by provider, daily breakdown)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: days
+          schema: { type: integer, default: 30 }
+      responses:
+        "200": { description: Bounce statistics }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/bounces/{id}:
+    get:
+      tags: [Admin Bounces]
+      summary: Get bounce event details (includes raw_payload)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Bounce event details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Organizations (NEW)
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/organizations:
+    get:
+      tags: [Admin Organizations]
+      summary: List all organizations across all tenants
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200": { description: List of organizations with owner info and member count }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/organizations/{id}:
+    get:
+      tags: [Admin Organizations]
+      summary: Get organization details (with members and invitations)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Organization details with members and invitations }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/organizations/{id}/suspend:
+    post:
+      tags: [Admin Organizations]
+      summary: Suspend an organization (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Organization suspended }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/organizations/{id}/activate:
+    post:
+      tags: [Admin Organizations]
+      summary: Activate an organization (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Organization activated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/organizations/{id}/members/{memberId}:
+    delete:
+      tags: [Admin Organizations]
+      summary: Remove a member from an organization (super_admin only)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: memberId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Member removed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Billing (NEW)
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/billing/stats:
+    get:
+      tags: [Admin Billing]
+      summary: Get billing statistics (subscriptions, revenue, customers)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      responses:
+        "200": { description: Billing statistics }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/billing/subscriptions:
+    get:
+      tags: [Admin Billing]
+      summary: List all subscriptions across all users
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200": { description: List of subscriptions }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/billing/subscriptions/{id}:
+    get:
+      tags: [Admin Billing]
+      summary: Get subscription details
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Subscription details }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/billing/invoices:
+    get:
+      tags: [Admin Billing]
+      summary: List all invoices across all users
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+      responses:
+        "200": { description: List of invoices }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/billing/usage/{userId}:
+    get:
+      tags: [Admin Billing]
+      summary: Get usage records for a specific user
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: User usage records }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Mailboxes (NEW)
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/mailboxes:
+    get:
+      tags: [Admin Mailboxes]
+      summary: List all mailboxes across all users
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200": { description: List of mailboxes with user and domain info }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/mailboxes/{id}:
+    get:
+      tags: [Admin Mailboxes]
+      summary: Get mailbox details (with message stats)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Mailbox details with stats }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/mailboxes/{id}/suspend:
+    post:
+      tags: [Admin Mailboxes]
+      summary: Suspend a mailbox (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Mailbox suspended }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/mailboxes/{id}/activate:
+    post:
+      tags: [Admin Mailboxes]
+      summary: Activate a mailbox (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Mailbox activated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/mailboxes/{id}/quota:
+    patch:
+      tags: [Admin Mailboxes]
+      summary: Update mailbox quota (super_admin only)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quota_mb: { type: integer }
+              required: [quota_mb]
+      responses:
+        "200": { description: Quota updated }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Providers (NEW)
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/providers:
+    get:
+      tags: [Admin Providers]
+      summary: List all email providers (smtp_pass omitted)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200": { description: List of providers }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/providers/{id}:
+    get:
+      tags: [Admin Providers]
+      summary: Get provider details (with domain mappings)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Provider details with domains }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/providers/{id}/suspend:
+    post:
+      tags: [Admin Providers]
+      summary: Suspend a provider (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Provider suspended }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/providers/{id}/activate:
+    post:
+      tags: [Admin Providers]
+      summary: Activate a provider (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Provider activated }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/admin/providers/{id}/reset-failures:
+    post:
+      tags: [Admin Providers]
+      summary: Reset failure counters for a provider (super_admin or support)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Failure counters reset }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ──────────────────────────────────────────────────────────────
+  # Admin Stats Dashboard (NEW)
+  # ──────────────────────────────────────────────────────────────
+  /api/v1/admin/stats/overview:
+    get:
+      tags: [Admin Stats]
+      summary: Get aggregate system stats (users, emails, domains, keys, suppressions, mailboxes, orgs)
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      responses:
+        "200": { description: System overview statistics }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/stats/daily-volume:
+    get:
+      tags: [Admin Stats]
+      summary: Get daily email volume over time
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: days
+          schema: { type: integer, default: 30 }
+      responses:
+        "200": { description: Daily email volume array }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/admin/stats/top-senders:
+    get:
+      tags: [Admin Stats]
+      summary: Get top senders by email volume
+      security:
+        - AdminSecretAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+        - in: query
+          name: days
+          schema: { type: integer, default: 30 }
+      responses:
+        "200": { description: Top senders list }
+        "401": { $ref: "#/components/responses/Unauthorized" }
