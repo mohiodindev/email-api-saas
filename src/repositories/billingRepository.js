@@ -64,7 +64,7 @@ const findSubscriptionByStripeId = async (stripeSubscriptionId) => {
 
 const findActiveSubscription = async (userId) => {
   const result = await query(
-    `SELECT s.*, p.name AS plan_name, p.emails_per_month, p.rate_limit_per_second
+    `SELECT s.*, p.name AS plan_name, p.monthly_email_limit, p.rate_limit_per_second
      FROM subscriptions s
      LEFT JOIN plans p ON p.id = s.plan_id
      WHERE s.user_id = $1 AND s.status IN ('active', 'trialing')

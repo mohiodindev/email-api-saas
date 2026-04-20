@@ -173,7 +173,7 @@ const verifyMailgunSignature = (signingKey, timestamp, token, signature) => {
 const resolveUserId = async (email) => {
   const result = await query(
     `SELECT user_id, id AS email_log_id FROM email_logs
-     WHERE "to" = $1
+     WHERE to_email = $1
      ORDER BY created_at DESC
      LIMIT 1`,
     [email],
@@ -231,12 +231,12 @@ const processEvents = async (events, provider, rawPayload) => {
         });
       }
 
-      // Update email_logs status
+      // Update email_logs status (enum: queued, sent, delivered, bounced, failed)
       if (lookup.email_log_id) {
-        const newStatus = event.bounceType === 'complaint' ? 'complained' : 'bounced';
+        const newStatus = 'bounced'; // complaints also mark as bounced (enum has no 'complained')
         await query(
           `UPDATE email_logs SET status = $1, updated_at = NOW()
-           WHERE id = $2 AND status NOT IN ('complained')`,
+           WHERE id = $2 AND status NOT IN ('bounced', 'failed')`,
           [newStatus, lookup.email_log_id],
         );
       }
