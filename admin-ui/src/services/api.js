@@ -19,11 +19,15 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      const code = error.response?.data?.error?.code;
-      if (code === 'ADMIN_AUTH_REQUIRED' || code === 'ADMIN_AUTH_FAILED') {
-        localStorage.removeItem('adminToken');
-        localStorage.removeItem('adminUser');
-        window.location.href = '/login';
+      const url = error.config?.url || '';
+      const isLoginRequest = url.includes('/admin/auth/login');
+      if (!isLoginRequest) {
+        const code = error.response?.data?.error?.code;
+        if (code === 'ADMIN_AUTH_REQUIRED' || code === 'ADMIN_AUTH_FAILED') {
+          localStorage.removeItem('adminToken');
+          localStorage.removeItem('adminUser');
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(error);
