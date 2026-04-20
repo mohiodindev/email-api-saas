@@ -17,6 +17,13 @@ const emailRoutes = require('./emails');
 const domainRoutes = require('./domains');
 const apiKeyRoutes = require('./apiKeys');
 const planRoutes = require('./plans');
+const suppressionRoutes = require('./suppressions');
+const bounceRoutes = require('./bounces');
+const organizationRoutes = require('./organizations');
+const billingRoutes = require('./billing');
+const mailboxRoutes = require('./mailboxes');
+const providerRoutes = require('./providers');
+const statsRoutes = require('./stats');
 
 const router = Router();
 
@@ -32,5 +39,12 @@ router.use('/emails', emailRoutes);
 router.use('/domains', domainRoutes);
 router.use('/api-keys', apiKeyRoutes);
 router.use('/plans', planRoutes);
+router.use('/suppressions', suppressionRoutes);
+router.use('/bounces', bounceRoutes);
+router.use('/organizations', organizationRoutes);
+router.use('/billing', billingRoutes);
+router.use('/mailboxes', mailboxRoutes);
+router.use('/providers', providerRoutes);
+router.use('/stats', statsRoutes);
 
 module.exports = router;
