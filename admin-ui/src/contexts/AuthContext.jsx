@@ -15,7 +15,7 @@ export function AuthProvider({ children }) {
     }
     try {
       const res = await adminMe();
-      setUser(res.data.data);
+      setUser(res.data.data.admin || res.data.data);
     } catch {
       localStorage.removeItem('adminToken');
       localStorage.removeItem('adminUser');
