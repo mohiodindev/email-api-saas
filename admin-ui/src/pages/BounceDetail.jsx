@@ -1,32 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Box, Typography, Card, CardContent, Grid, Chip,
-  CircularProgress, Alert, Divider, IconButton, Tooltip, Paper,
+  Box, Card, CardContent, Grid, Chip,
+  CircularProgress, Alert, Divider, Paper, Typography,
 } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getBounce } from '../services/api';
+import DetailHeader from '../components/shared/DetailHeader';
+import InfoRow from '../components/shared/InfoRow';
 
-const BOUNCE_COLORS = {
-  hard: 'error',
-  soft: 'warning',
-  complaint: 'info',
-};
-
-function InfoRow({ label, value, mono }) {
-  return (
-    <Box display="flex" justifyContent="space-between" py={1}>
-      <Typography variant="body2" color="text.secondary">{label}</Typography>
-      <Typography
-        variant="body2"
-        fontWeight={500}
-        sx={mono ? { fontFamily: 'monospace', fontSize: '0.8rem' } : {}}
-      >
-        {value || '—'}
-      </Typography>
-    </Box>
-  );
-}
+const BOUNCE_COLORS = { hard: 'error', soft: 'warning', complaint: 'info' };
 
 export default function BounceDetail() {
   const { id } = useParams();
@@ -36,7 +18,7 @@ export default function BounceDetail() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchBounce = async () => {
+    (async () => {
       setLoading(true);
       try {
         const res = await getBounce(id);
@@ -46,36 +28,17 @@ export default function BounceDetail() {
       } finally {
         setLoading(false);
       }
-    };
-    fetchBounce();
+    })();
   }, [id]);
 
-  if (loading) {
-    return (
-      <Box display="flex" justifyContent="center" py={8}>
-        <CircularProgress />
-      </Box>
-    );
-  }
-
-  if (error) {
-    return <Alert severity="error">{error}</Alert>;
-  }
+  if (loading) return <Box display="flex" justifyContent="center" py={8}><CircularProgress /></Box>;
+  if (error) return <Alert severity="error">{error}</Alert>;
 
   return (
     <Box>
-      <Box display="flex" alignItems="center" gap={2} mb={3}>
-        <Tooltip title="Back to Bounces">
-          <IconButton onClick={() => navigate('/bounces')}>
-            <ArrowBackIcon />
-          </IconButton>
-        </Tooltip>
-        <Typography variant="h4">Bounce Details</Typography>
-        <Chip
-          color={BOUNCE_COLORS[bounce.bounce_type] || 'default'}
-          label={bounce.bounce_type || 'unknown'}
-        />
-      </Box>
+      <DetailHeader title="Bounce Details" backTo="Bounces" onBack={() => navigate('/bounces')}>
+        <Chip color={BOUNCE_COLORS[bounce.bounce_type] || 'default'} label={bounce.bounce_type || 'unknown'} />
+      </DetailHeader>
 
       <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
@@ -112,19 +75,13 @@ export default function BounceDetail() {
               <CardContent>
                 <Typography variant="h6" gutterBottom>Diagnostic Info</Typography>
                 <Divider sx={{ mb: 2 }} />
-                {bounce.diagnostic_code && (
-                  <InfoRow label="Diagnostic Code" value={bounce.diagnostic_code} mono />
-                )}
+                {bounce.diagnostic_code && <InfoRow label="Diagnostic Code" value={bounce.diagnostic_code} mono />}
                 {bounce.raw_payload && (
                   <>
-                    <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 2, mb: 1 }}>
-                      Raw Payload
-                    </Typography>
+                    <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 2, mb: 1 }}>Raw Payload</Typography>
                     <Paper variant="outlined" sx={{ p: 2 }}>
                       <Typography variant="body2" sx={{ fontFamily: 'monospace', whiteSpace: 'pre-wrap', fontSize: '0.8rem' }}>
-                        {typeof bounce.raw_payload === 'string'
-                          ? bounce.raw_payload
-                          : JSON.stringify(bounce.raw_payload, null, 2)}
+                        {typeof bounce.raw_payload === 'string' ? bounce.raw_payload : JSON.stringify(bounce.raw_payload, null, 2)}
                       </Typography>
                     </Paper>
                   </>

@@ -1,40 +1,66 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Box, Typography, Card, CardContent, Table, TableBody, TableCell,
+  Box, Card, CardContent, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, TablePagination, TextField,
   Chip, CircularProgress, Alert, InputAdornment, Grid,
-  Tabs, Tab, IconButton, Tooltip,
+  Tabs, Tab, Typography,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
-import RefreshIcon from '@mui/icons-material/Refresh';
-import {
-  getBillingStats, listSubscriptions, listInvoices,
-} from '../services/api';
+import { getBillingStats, listSubscriptions, listInvoices } from '../services/api';
+import PageHeader from '../components/shared/PageHeader';
 
-const SUB_STATUS_COLORS = {
-  active: 'success',
-  trialing: 'info',
-  canceled: 'error',
-  past_due: 'warning',
-  incomplete: 'warning',
-};
-
-const INVOICE_STATUS_COLORS = {
-  paid: 'success',
-  open: 'info',
-  uncollectible: 'error',
-  void: 'default',
-  draft: 'warning',
-};
+const SUB_STATUS_COLORS = { active: 'success', trialing: 'info', canceled: 'error', past_due: 'warning', incomplete: 'warning' };
+const INV_STATUS_COLORS = { paid: 'success', open: 'info', uncollectible: 'error', void: 'default', draft: 'warning' };
 
 function StatCard({ title, value }) {
   return (
     <Card>
       <CardContent sx={{ textAlign: 'center' }}>
         <Typography variant="body2" color="text.secondary">{title}</Typography>
-        <Typography variant="h4" fontWeight={700}>{value ?? '—'}</Typography>
+        <Typography variant="h4" fontWeight={700}>{value ?? '\u2014'}</Typography>
       </CardContent>
     </Card>
+  );
+}
+
+function BillingSearch({ value, onChange, placeholder }) {
+  return (
+    <CardContent sx={{ py: 2 }}>
+      <TextField
+        fullWidth size="small" placeholder={placeholder} value={value}
+        onChange={onChange}
+        slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }}
+      />
+    </CardContent>
+  );
+}
+
+function BillingTable({ loading, columns, rows, emptyMessage, renderRow, total, page, rowsPerPage, onPageChange, onRowsPerPageChange }) {
+  if (loading) return <Box display="flex" justifyContent="center" py={6}><CircularProgress /></Box>;
+  return (
+    <>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>{columns.map((c) => <TableCell key={c}>{c}</TableCell>)}</TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={columns.length} align="center" sx={{ py: 6 }}>
+                  <Typography color="text.secondary">{emptyMessage}</Typography>
+                </TableCell>
+              </TableRow>
+            ) : rows.map(renderRow)}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <TablePagination
+        component="div" count={total} page={page} onPageChange={onPageChange}
+        rowsPerPage={rowsPerPage} onRowsPerPageChange={onRowsPerPageChange}
+        rowsPerPageOptions={[10, 25, 50, 100]}
+      />
+    </>
   );
 }
 
@@ -42,27 +68,22 @@ export default function Billing() {
   const [tab, setTab] = useState(0);
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
-
-  // Subscriptions state
   const [subs, setSubs] = useState([]);
   const [subsTotal, setSubsTotal] = useState(0);
   const [subsPage, setSubsPage] = useState(0);
   const [subsPerPage, setSubsPerPage] = useState(25);
   const [subsSearch, setSubsSearch] = useState('');
   const [subsLoading, setSubsLoading] = useState(false);
-
-  // Invoices state
   const [invoices, setInvoices] = useState([]);
   const [invTotal, setInvTotal] = useState(0);
   const [invPage, setInvPage] = useState(0);
   const [invPerPage, setInvPerPage] = useState(25);
   const [invSearch, setInvSearch] = useState('');
   const [invLoading, setInvLoading] = useState(false);
-
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchStats = async () => {
+    (async () => {
       setStatsLoading(true);
       try {
         const res = await getBillingStats();
@@ -72,8 +93,7 @@ export default function Billing() {
       } finally {
         setStatsLoading(false);
       }
-    };
-    fetchStats();
+    })();
   }, []);
 
   const fetchSubs = useCallback(async () => {
@@ -108,48 +128,27 @@ export default function Billing() {
     }
   }, [invPage, invPerPage, invSearch]);
 
-  useEffect(() => {
-    if (tab === 0) fetchSubs();
-  }, [tab, fetchSubs]);
+  useEffect(() => { if (tab === 0) fetchSubs(); }, [tab, fetchSubs]);
+  useEffect(() => { if (tab === 1) fetchInvoices(); }, [tab, fetchInvoices]);
 
-  useEffect(() => {
-    if (tab === 1) fetchInvoices();
-  }, [tab, fetchInvoices]);
+  const refreshCurrent = () => { if (tab === 0) fetchSubs(); else fetchInvoices(); };
 
-  const refreshCurrent = () => {
-    if (tab === 0) fetchSubs();
-    else fetchInvoices();
-  };
+  const revenueDisplay = stats?.total_revenue != null
+    ? `$${Number(stats.total_revenue).toFixed(2)}`
+    : stats?.totalRevenue != null ? `$${Number(stats.totalRevenue).toFixed(2)}` : '$0.00';
 
   return (
     <Box>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4">Billing</Typography>
-        <Tooltip title="Refresh">
-          <IconButton onClick={refreshCurrent}>
-            <RefreshIcon />
-          </IconButton>
-        </Tooltip>
-      </Box>
+      <PageHeader title="Billing" onRefresh={refreshCurrent} />
 
       {statsLoading ? (
-        <Box display="flex" justifyContent="center" py={4}>
-          <CircularProgress />
-        </Box>
+        <Box display="flex" justifyContent="center" py={4}><CircularProgress /></Box>
       ) : stats && (
         <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard title="Total Subscriptions" value={stats.total_subscriptions ?? stats.totalSubscriptions ?? 0} />
-          </Grid>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard title="Active Subscriptions" value={stats.active_subscriptions ?? stats.activeSubscriptions ?? 0} />
-          </Grid>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard title="Total Invoices" value={stats.total_invoices ?? stats.totalInvoices ?? 0} />
-          </Grid>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard title="Revenue" value={stats.total_revenue != null ? `$${Number(stats.total_revenue).toFixed(2)}` : (stats.totalRevenue != null ? `$${Number(stats.totalRevenue).toFixed(2)}` : '$0.00')} />
-          </Grid>
+          <Grid size={{ xs: 6, md: 3 }}><StatCard title="Total Subscriptions" value={stats.total_subscriptions ?? stats.totalSubscriptions ?? 0} /></Grid>
+          <Grid size={{ xs: 6, md: 3 }}><StatCard title="Active Subscriptions" value={stats.active_subscriptions ?? stats.activeSubscriptions ?? 0} /></Grid>
+          <Grid size={{ xs: 6, md: 3 }}><StatCard title="Total Invoices" value={stats.total_invoices ?? stats.totalInvoices ?? 0} /></Grid>
+          <Grid size={{ xs: 6, md: 3 }}><StatCard title="Revenue" value={revenueDisplay} /></Grid>
         </Grid>
       )}
 
@@ -163,169 +162,49 @@ export default function Billing() {
 
         {tab === 0 && (
           <>
-            <CardContent sx={{ py: 2 }}>
-              <TextField
-                fullWidth
-                size="small"
-                placeholder="Search subscriptions..."
-                value={subsSearch}
-                onChange={(e) => { setSubsSearch(e.target.value); setSubsPage(0); }}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-            </CardContent>
-            {subsLoading ? (
-              <Box display="flex" justifyContent="center" py={6}>
-                <CircularProgress />
-              </Box>
-            ) : (
-              <>
-                <TableContainer>
-                  <Table>
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>User</TableCell>
-                        <TableCell>Plan</TableCell>
-                        <TableCell>Status</TableCell>
-                        <TableCell>Started</TableCell>
-                        <TableCell>Ends</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {subs.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
-                            <Typography color="text.secondary">No subscriptions found</Typography>
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        subs.map((s) => (
-                          <TableRow key={s.id} hover>
-                            <TableCell>{s.user_email || s.user_name || '—'}</TableCell>
-                            <TableCell>
-                              <Chip size="small" variant="outlined" label={s.plan_name || s.plan || '—'} />
-                            </TableCell>
-                            <TableCell>
-                              <Chip
-                                size="small"
-                                color={SUB_STATUS_COLORS[s.status] || 'default'}
-                                label={s.status || '—'}
-                              />
-                            </TableCell>
-                            <TableCell>{s.created_at ? new Date(s.created_at).toLocaleDateString() : '—'}</TableCell>
-                            <TableCell>{s.current_period_end ? new Date(s.current_period_end).toLocaleDateString() : '—'}</TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-                <TablePagination
-                  component="div"
-                  count={subsTotal}
-                  page={subsPage}
-                  onPageChange={(_, p) => setSubsPage(p)}
-                  rowsPerPage={subsPerPage}
-                  onRowsPerPageChange={(e) => {
-                    setSubsPerPage(parseInt(e.target.value, 10));
-                    setSubsPage(0);
-                  }}
-                  rowsPerPageOptions={[10, 25, 50, 100]}
-                />
-              </>
-            )}
+            <BillingSearch value={subsSearch} onChange={(e) => { setSubsSearch(e.target.value); setSubsPage(0); }} placeholder="Search subscriptions..." />
+            <BillingTable
+              loading={subsLoading}
+              columns={['User', 'Plan', 'Status', 'Started', 'Ends']}
+              rows={subs}
+              emptyMessage="No subscriptions found"
+              total={subsTotal} page={subsPage} rowsPerPage={subsPerPage}
+              onPageChange={(_, p) => setSubsPage(p)}
+              onRowsPerPageChange={(e) => { setSubsPerPage(parseInt(e.target.value, 10)); setSubsPage(0); }}
+              renderRow={(s) => (
+                <TableRow key={s.id} hover>
+                  <TableCell>{s.user_email || s.user_name || '\u2014'}</TableCell>
+                  <TableCell><Chip size="small" variant="outlined" label={s.plan_name || s.plan || '\u2014'} /></TableCell>
+                  <TableCell><Chip size="small" color={SUB_STATUS_COLORS[s.status] || 'default'} label={s.status || '\u2014'} /></TableCell>
+                  <TableCell>{s.created_at ? new Date(s.created_at).toLocaleDateString() : '\u2014'}</TableCell>
+                  <TableCell>{s.current_period_end ? new Date(s.current_period_end).toLocaleDateString() : '\u2014'}</TableCell>
+                </TableRow>
+              )}
+            />
           </>
         )}
 
         {tab === 1 && (
           <>
-            <CardContent sx={{ py: 2 }}>
-              <TextField
-                fullWidth
-                size="small"
-                placeholder="Search invoices..."
-                value={invSearch}
-                onChange={(e) => { setInvSearch(e.target.value); setInvPage(0); }}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-              />
-            </CardContent>
-            {invLoading ? (
-              <Box display="flex" justifyContent="center" py={6}>
-                <CircularProgress />
-              </Box>
-            ) : (
-              <>
-                <TableContainer>
-                  <Table>
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Invoice ID</TableCell>
-                        <TableCell>User</TableCell>
-                        <TableCell>Amount</TableCell>
-                        <TableCell>Status</TableCell>
-                        <TableCell>Date</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {invoices.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
-                            <Typography color="text.secondary">No invoices found</Typography>
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        invoices.map((inv) => (
-                          <TableRow key={inv.id} hover>
-                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>
-                              {inv.stripe_invoice_id || inv.id}
-                            </TableCell>
-                            <TableCell>{inv.user_email || inv.user_name || '—'}</TableCell>
-                            <TableCell>
-                              {inv.amount_due != null ? `$${(inv.amount_due / 100).toFixed(2)}` : (inv.amount != null ? `$${Number(inv.amount).toFixed(2)}` : '—')}
-                            </TableCell>
-                            <TableCell>
-                              <Chip
-                                size="small"
-                                color={INVOICE_STATUS_COLORS[inv.status] || 'default'}
-                                label={inv.status || '—'}
-                              />
-                            </TableCell>
-                            <TableCell>{inv.created_at ? new Date(inv.created_at).toLocaleDateString() : '—'}</TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-                <TablePagination
-                  component="div"
-                  count={invTotal}
-                  page={invPage}
-                  onPageChange={(_, p) => setInvPage(p)}
-                  rowsPerPage={invPerPage}
-                  onRowsPerPageChange={(e) => {
-                    setInvPerPage(parseInt(e.target.value, 10));
-                    setInvPage(0);
-                  }}
-                  rowsPerPageOptions={[10, 25, 50, 100]}
-                />
-              </>
-            )}
+            <BillingSearch value={invSearch} onChange={(e) => { setInvSearch(e.target.value); setInvPage(0); }} placeholder="Search invoices..." />
+            <BillingTable
+              loading={invLoading}
+              columns={['Invoice ID', 'User', 'Amount', 'Status', 'Date']}
+              rows={invoices}
+              emptyMessage="No invoices found"
+              total={invTotal} page={invPage} rowsPerPage={invPerPage}
+              onPageChange={(_, p) => setInvPage(p)}
+              onRowsPerPageChange={(e) => { setInvPerPage(parseInt(e.target.value, 10)); setInvPage(0); }}
+              renderRow={(inv) => (
+                <TableRow key={inv.id} hover>
+                  <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>{inv.stripe_invoice_id || inv.id}</TableCell>
+                  <TableCell>{inv.user_email || inv.user_name || '\u2014'}</TableCell>
+                  <TableCell>{inv.amount_due != null ? `$${(inv.amount_due / 100).toFixed(2)}` : inv.amount != null ? `$${Number(inv.amount).toFixed(2)}` : '\u2014'}</TableCell>
+                  <TableCell><Chip size="small" color={INV_STATUS_COLORS[inv.status] || 'default'} label={inv.status || '\u2014'} /></TableCell>
+                  <TableCell>{inv.created_at ? new Date(inv.created_at).toLocaleDateString() : '\u2014'}</TableCell>
+                </TableRow>
+              )}
+            />
           </>
         )}
       </Card>

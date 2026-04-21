@@ -1,27 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Box, Typography, Card, CardContent, Grid, Chip,
+  Box, Card, CardContent, Grid, Chip,
   CircularProgress, Alert, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, TablePagination,
-  IconButton, Tooltip, Divider,
+  TableContainer, TableHead, TableRow, TablePagination, Divider, Typography,
 } from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
 import { getSystemHealth, getAuditLogs } from '../services/api';
-
-function InfoRow({ label, value, color }) {
-  return (
-    <Box display="flex" justifyContent="space-between" py={1}>
-      <Typography variant="body2" color="text.secondary">{label}</Typography>
-      <Typography variant="body2" fontWeight={500} color={color}>{value || '—'}</Typography>
-    </Box>
-  );
-}
+import PageHeader from '../components/shared/PageHeader';
+import InfoRow from '../components/shared/InfoRow';
 
 export default function System() {
   const [health, setHealth] = useState(null);
   const [healthLoading, setHealthLoading] = useState(true);
   const [healthError, setHealthError] = useState('');
-
   const [logs, setLogs] = useState([]);
   const [logsTotal, setLogsTotal] = useState(0);
   const [logsPage, setLogsPage] = useState(0);
@@ -46,11 +36,7 @@ export default function System() {
     setLogsLoading(true);
     setLogsError('');
     try {
-      const params = {
-        limit: logsPerPage,
-        offset: logsPage * logsPerPage,
-      };
-      const res = await getAuditLogs(params);
+      const res = await getAuditLogs({ limit: logsPerPage, offset: logsPage * logsPerPage });
       setLogs(res.data.data.logs || res.data.data.audit_logs || []);
       setLogsTotal(res.data.data.total || 0);
     } catch (err) {
@@ -60,13 +46,8 @@ export default function System() {
     }
   }, [logsPage, logsPerPage]);
 
-  useEffect(() => {
-    fetchHealth();
-  }, []);
-
-  useEffect(() => {
-    fetchLogs();
-  }, [fetchLogs]);
+  useEffect(() => { fetchHealth(); }, []);
+  useEffect(() => { fetchLogs(); }, [fetchLogs]);
 
   const getHealthColor = (status) => {
     if (status === 'healthy' || status === 'ok' || status === 'up') return 'success.main';
@@ -74,29 +55,11 @@ export default function System() {
     return 'error.main';
   };
 
-  const getActionChip = (action) => {
-    const map = {
-      suspend: 'error',
-      activate: 'success',
-      login: 'info',
-      logout: 'default',
-      create: 'primary',
-      delete: 'error',
-      update: 'warning',
-    };
-    return <Chip size="small" color={map[action] || 'default'} label={action || '—'} />;
-  };
+  const ACTION_COLORS = { suspend: 'error', activate: 'success', login: 'info', logout: 'default', create: 'primary', delete: 'error', update: 'warning' };
 
   return (
     <Box>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h4">System</Typography>
-        <Tooltip title="Refresh">
-          <IconButton onClick={() => { fetchHealth(); fetchLogs(); }}>
-            <RefreshIcon />
-          </IconButton>
-        </Tooltip>
-      </Box>
+      <PageHeader title="System" onRefresh={() => { fetchHealth(); fetchLogs(); }} />
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid item xs={12} md={6}>
@@ -105,32 +68,18 @@ export default function System() {
               <Typography variant="h6" gutterBottom>System Health</Typography>
               <Divider sx={{ mb: 2 }} />
               {healthLoading ? (
-                <Box display="flex" justifyContent="center" py={4}>
-                  <CircularProgress />
-                </Box>
+                <Box display="flex" justifyContent="center" py={4}><CircularProgress /></Box>
               ) : healthError ? (
                 <Alert severity="error">{healthError}</Alert>
               ) : health ? (
                 <>
-                  <InfoRow
-                    label="Status"
-                    value={health.status || 'unknown'}
-                    color={getHealthColor(health.status)}
-                  />
+                  <InfoRow label="Status" value={health.status || 'unknown'} color={getHealthColor(health.status)} />
                   <InfoRow label="Uptime" value={health.uptime ? `${Math.floor(health.uptime / 3600)}h ${Math.floor((health.uptime % 3600) / 60)}m` : null} />
                   <InfoRow label="Version" value={health.version} />
                   <InfoRow label="Node Version" value={health.nodeVersion || health.node_version} />
                   <InfoRow label="Memory Used" value={health.memory?.heapUsed ? `${Math.round(health.memory.heapUsed / 1024 / 1024)} MB` : null} />
-                  <InfoRow
-                    label="Database"
-                    value={health.database || health.db}
-                    color={getHealthColor(health.database || health.db)}
-                  />
-                  <InfoRow
-                    label="Redis"
-                    value={health.redis}
-                    color={getHealthColor(health.redis)}
-                  />
+                  <InfoRow label="Database" value={health.database || health.db} color={getHealthColor(health.database || health.db)} />
+                  <InfoRow label="Redis" value={health.redis} color={getHealthColor(health.redis)} />
                 </>
               ) : (
                 <Typography color="text.secondary">No health data available</Typography>
@@ -166,9 +115,7 @@ export default function System() {
         </CardContent>
         {logsError && <Alert severity="error" sx={{ mx: 2, mt: 1 }}>{logsError}</Alert>}
         {logsLoading ? (
-          <Box display="flex" justifyContent="center" py={6}>
-            <CircularProgress />
-          </Box>
+          <Box display="flex" justifyContent="center" py={6}><CircularProgress /></Box>
         ) : (
           <>
             <TableContainer>
@@ -192,22 +139,14 @@ export default function System() {
                   ) : (
                     logs.map((log) => (
                       <TableRow key={log.id} hover>
-                        <TableCell>{getActionChip(log.action)}</TableCell>
+                        <TableCell><Chip size="small" color={ACTION_COLORS[log.action] || 'default'} label={log.action || '\u2014'} /></TableCell>
                         <TableCell>
-                          {log.resource_type && (
-                            <Chip size="small" variant="outlined" label={log.resource_type} sx={{ mr: 1 }} />
-                          )}
-                          <Typography variant="body2" component="span" sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>
-                            {log.resource_id || '—'}
-                          </Typography>
+                          {log.resource_type && <Chip size="small" variant="outlined" label={log.resource_type} sx={{ mr: 1 }} />}
+                          <Typography variant="body2" component="span" sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>{log.resource_id || '\u2014'}</Typography>
                         </TableCell>
-                        <TableCell>{log.admin_email || log.admin_id || '—'}</TableCell>
-                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>
-                          {log.ip_address || log.ip || '—'}
-                        </TableCell>
-                        <TableCell>
-                          {log.created_at ? new Date(log.created_at).toLocaleString() : '—'}
-                        </TableCell>
+                        <TableCell>{log.admin_email || log.admin_id || '\u2014'}</TableCell>
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>{log.ip_address || log.ip || '\u2014'}</TableCell>
+                        <TableCell>{log.created_at ? new Date(log.created_at).toLocaleString() : '\u2014'}</TableCell>
                       </TableRow>
                     ))
                   )}
@@ -220,10 +159,7 @@ export default function System() {
               page={logsPage}
               onPageChange={(_, p) => setLogsPage(p)}
               rowsPerPage={logsPerPage}
-              onRowsPerPageChange={(e) => {
-                setLogsPerPage(parseInt(e.target.value, 10));
-                setLogsPage(0);
-              }}
+              onRowsPerPageChange={(e) => { setLogsPerPage(parseInt(e.target.value, 10)); setLogsPage(0); }}
               rowsPerPageOptions={[10, 25, 50, 100]}
             />
           </>
