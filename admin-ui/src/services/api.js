@@ -93,7 +93,108 @@ export const removeSuppression = (id) =>
 export const bulkRemoveSuppressions = (ids) =>
   api.post('/admin/suppressions/bulk-remove', { ids });
 
+// Bounces
+export const listBounces = (params) =>
+  api.get('/admin/bounces', { params });
+
+export const getBounce = (id) =>
+  api.get(`/admin/bounces/${id}`);
+
+export const getBounceStats = (days = 30) =>
+  api.get('/admin/bounces/stats', { params: { days } });
+
+// Organizations
+export const listOrganizations = (params) =>
+  api.get('/admin/organizations', { params });
+
+export const getOrganization = (id) =>
+  api.get(`/admin/organizations/${id}`);
+
+export const suspendOrganization = (id) =>
+  api.post(`/admin/organizations/${id}/suspend`);
+
+export const activateOrganization = (id) =>
+  api.post(`/admin/organizations/${id}/activate`);
+
+export const removeOrgMember = (orgId, memberId) =>
+  api.delete(`/admin/organizations/${orgId}/members/${memberId}`);
+
+// Billing
+export const getBillingStats = () =>
+  api.get('/admin/billing/stats');
+
+export const listSubscriptions = (params) =>
+  api.get('/admin/billing/subscriptions', { params });
+
+export const getSubscription = (id) =>
+  api.get(`/admin/billing/subscriptions/${id}`);
+
+export const listInvoices = (params) =>
+  api.get('/admin/billing/invoices', { params });
+
+export const getUserUsage = (userId, params) =>
+  api.get(`/admin/billing/usage/${userId}`, { params });
+
+// Mailboxes
+export const listMailboxes = (params) =>
+  api.get('/admin/mailboxes', { params });
+
+export const getMailbox = (id) =>
+  api.get(`/admin/mailboxes/${id}`);
+
+export const suspendMailbox = (id) =>
+  api.post(`/admin/mailboxes/${id}/suspend`);
+
+export const activateMailbox = (id) =>
+  api.post(`/admin/mailboxes/${id}/activate`);
+
+export const updateMailboxQuota = (id, quotaMb) =>
+  api.patch(`/admin/mailboxes/${id}/quota`, { quotaMb });
+
+// Providers
+export const listProviders = (params) =>
+  api.get('/admin/providers', { params });
+
+export const getProvider = (id) =>
+  api.get(`/admin/providers/${id}`);
+
+export const suspendProvider = (id) =>
+  api.post(`/admin/providers/${id}/suspend`);
+
+export const activateProvider = (id) =>
+  api.post(`/admin/providers/${id}/activate`);
+
+export const resetProviderFailures = (id) =>
+  api.post(`/admin/providers/${id}/reset-failures`);
+
+// Domains
+export const listDomains = (params) =>
+  api.get('/admin/domains', { params });
+
+export const forceVerifyDomain = (id) =>
+  api.post(`/admin/domains/${id}/verify-force`);
+
+export const suspendDomain = (id) =>
+  api.post(`/admin/domains/${id}/suspend`);
+
+// API Keys
+export const listApiKeys = (params) =>
+  api.get('/admin/api-keys', { params });
+
+export const revokeApiKey = (id) =>
+  api.post(`/admin/api-keys/${id}/revoke`);
+
+export const regenerateApiKey = (id) =>
+  api.post(`/admin/api-keys/${id}/regenerate`);
+
+// Plans
+export const listPlans = (params) =>
+  api.get('/admin/plans', { params });
+
 // System
+export const getSystemHealth = () =>
+  api.get('/admin/system/health');
+
 export const getAuditLogs = (params) =>
   api.get('/admin/system/audit-logs', { params });
 
