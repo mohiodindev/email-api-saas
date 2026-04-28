@@ -1,12 +1,15 @@
 /**
  * Mail Service
- * Sends transactional emails (verification, password reset) via Nodemailer.
- * Uses the same SMTP config as the email worker.
+ * Sends transactional emails (verification, password reset, welcome) via Nodemailer.
+ * Uses branded HTML templates from src/templates/.
  */
 
 const nodemailer = require('nodemailer');
 const config = require('../config');
 const logger = require('../utils/logger');
+const verificationTemplate = require('../templates/verification');
+const passwordResetTemplate = require('../templates/passwordReset');
+const welcomeTemplate = require('../templates/welcome');
 
 let transporter = null;
 
@@ -37,12 +40,14 @@ const sendVerificationEmail = async (to, name, token) => {
   const baseUrl = config.unsubscribe.baseUrl;
   const verifyUrl = `${baseUrl}/api/v1/auth/verify/${token}`;
 
+  const { subject, html, text } = verificationTemplate.render({ name, verifyUrl });
+
   const mailOptions = {
     from: FROM_ADDRESS,
     to,
-    subject: 'Verify your email address',
-    text: `Hi ${name},\n\nPlease verify your email by visiting:\n${verifyUrl}\n\nThis link expires in 24 hours.\n`,
-    html: `<p>Hi ${name},</p><p>Please verify your email by clicking the link below:</p><p><a href="${verifyUrl}">Verify Email</a></p><p>This link expires in 24 hours.</p>`,
+    subject,
+    text,
+    html,
   };
 
   try {
@@ -65,12 +70,14 @@ const sendPasswordResetEmail = async (to, token) => {
   const baseUrl = config.unsubscribe.baseUrl;
   const resetUrl = `${baseUrl}/reset-password?token=${token}`;
 
+  const { subject, html, text } = passwordResetTemplate.render({ resetUrl });
+
   const mailOptions = {
     from: FROM_ADDRESS,
     to,
-    subject: 'Reset your password',
-    text: `You requested a password reset.\n\nUse this link to reset your password:\n${resetUrl}\n\nThis link expires in 1 hour. If you didn't request this, ignore this email.\n`,
-    html: `<p>You requested a password reset.</p><p><a href="${resetUrl}">Reset Password</a></p><p>This link expires in 1 hour. If you didn't request this, ignore this email.</p>`,
+    subject,
+    text,
+    html,
   };
 
   try {
@@ -83,7 +90,35 @@ const sendPasswordResetEmail = async (to, token) => {
   }
 };
 
+/**
+ * Send a welcome email after verification.
+ * @param {string} to - Recipient email
+ * @param {string} name - User's name
+ */
+const sendWelcomeEmail = async (to, name) => {
+  const docsUrl = `${config.unsubscribe.baseUrl}/api/v1/api-docs`;
+  const { subject, html, text } = welcomeTemplate.render({ name, docsUrl });
+
+  const mailOptions = {
+    from: FROM_ADDRESS,
+    to,
+    subject,
+    text,
+    html,
+  };
+
+  try {
+    const info = await getTransporter().sendMail(mailOptions);
+    logger.info('Welcome email sent', { to, messageId: info.messageId });
+    return info;
+  } catch (err) {
+    logger.error('Failed to send welcome email', { to, error: err.message });
+    return null;
+  }
+};
+
 module.exports = {
   sendVerificationEmail,
   sendPasswordResetEmail,
+  sendWelcomeEmail,
 };

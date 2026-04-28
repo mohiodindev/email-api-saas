@@ -5,8 +5,32 @@
 
 const { AppError } = require('../middleware/errorHandler');
 const { EMAIL_REGEX, UUID_REGEX, isSafeForSmtpHeader } = require('./common');
+const config = require('../config');
 
 const VALID_STATUSES = ['queued', 'sent', 'delivered', 'bounced', 'failed'];
+
+// Allowed MIME types for attachments (common document, image, archive types).
+const ALLOWED_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/zip',
+  'application/gzip',
+  'application/x-tar',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/msword',
+  'application/vnd.ms-excel',
+  'application/vnd.ms-powerpoint',
+  'application/octet-stream',
+  'text/plain',
+  'text/csv',
+  'text/html',
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/svg+xml',
+]);
 
 const validateSendEmail = (req, res, next) => {
   const errors = [];
@@ -66,6 +90,55 @@ const validateSendEmail = (req, res, next) => {
   if ((!text || typeof text !== 'string' || text.trim().length === 0) &&
       (!html || typeof html !== 'string' || html.trim().length === 0)) {
     errors.push({ field: 'text/html', message: 'At least one of "text" or "html" body is required.' });
+  }
+
+  // ─── Validate attachments (optional) ──────────────────────────
+  const { attachments } = req.body;
+  if (attachments !== undefined && attachments !== null) {
+    if (!Array.isArray(attachments)) {
+      errors.push({ field: 'attachments', message: '"attachments" must be an array.' });
+    } else {
+      const maxCount = config.attachments.maxCount;
+      const maxTotalSize = config.attachments.maxTotalSize;
+
+      if (attachments.length > maxCount) {
+        errors.push({
+          field: 'attachments',
+          message: `Too many attachments. Maximum ${maxCount} allowed.`,
+        });
+      }
+
+      let totalSize = 0;
+      attachments.forEach((att, i) => {
+        if (!att || typeof att !== 'object') {
+          errors.push({ field: `attachments[${i}]`, message: `attachments[${i}] must be an object.` });
+          return;
+        }
+        if (!att.filename || typeof att.filename !== 'string' || att.filename.trim().length === 0) {
+          errors.push({ field: `attachments[${i}].filename`, message: `attachments[${i}].filename is required.` });
+        }
+        if (!att.content || typeof att.content !== 'string') {
+          errors.push({ field: `attachments[${i}].content`, message: `attachments[${i}].content (base64) is required.` });
+        } else {
+          // Estimate raw size from base64 length
+          const rawSize = Math.ceil((att.content.length * 3) / 4);
+          totalSize += rawSize;
+        }
+        if (att.contentType && !ALLOWED_MIME_TYPES.has(att.contentType)) {
+          errors.push({
+            field: `attachments[${i}].contentType`,
+            message: `attachments[${i}].contentType "${att.contentType}" is not allowed.`,
+          });
+        }
+      });
+
+      if (totalSize > maxTotalSize) {
+        errors.push({
+          field: 'attachments',
+          message: `Total attachment size exceeds ${Math.round(maxTotalSize / 1024 / 1024)}MB limit.`,
+        });
+      }
+    }
   }
 
   if (errors.length > 0) {

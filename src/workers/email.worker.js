@@ -150,7 +150,7 @@ const getFallbackTransporter = async () => {
  * Extracted from the old single-provider processEmailJob so the new
  * multi-provider failover loop can reuse it.
  */
-const buildMailOptions = ({ from, recipients, subject, text, html, emailLogId, dkimConfig }) => {
+const buildMailOptions = ({ from, recipients, subject, text, html, emailLogId, dkimConfig, attachments }) => {
   const mailOptions = {
     from,
     to: recipients.join(', '),
@@ -171,6 +171,16 @@ const buildMailOptions = ({ from, recipients, subject, text, html, emailLogId, d
 
   if (dkimConfig) {
     mailOptions.dkim = dkimConfig;
+  }
+
+  // Attachments — convert the base64-encoded payloads from the API request
+  // into Nodemailer attachment objects.
+  if (Array.isArray(attachments) && attachments.length > 0) {
+    mailOptions.attachments = attachments.map((att) => ({
+      filename: att.filename,
+      content: Buffer.from(att.content, 'base64'),
+      contentType: att.contentType || 'application/octet-stream',
+    }));
   }
 
   return mailOptions;
@@ -414,6 +424,7 @@ const processEmailJob = async (job) => {
     html: tracked.html,
     emailLogId,
     dkimConfig,
+    attachments: job.data.attachments,
   });
 
   // ─── Failover loop ───────────────────────────────────────────

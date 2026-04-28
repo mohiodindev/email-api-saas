@@ -15,6 +15,7 @@
     "migrate:up": "node-pg-migrate up --migrations-dir src/migrations --migration-file-language js",
     "migrate:down": "node-pg-migrate down --migrations-dir src/migrations --migration-file-language js",
     "migrate:create": "node-pg-migrate create --migrations-dir src/migrations --migration-file-language js",
+    "seed": "node src/scripts/seed.js",
     "test": "node --test tests/integration.test.js",
     "test:all": "node --test tests/"
   },

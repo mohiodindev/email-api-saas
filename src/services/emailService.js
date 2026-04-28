@@ -119,6 +119,7 @@ const sendEmail = async ({
   subject,
   text,
   html,
+  attachments,
 }) => {
   // Plan / expiration gate
   const userPlan = await userPlanRepository.getUserPlan(userId);
@@ -277,6 +278,8 @@ const sendEmail = async ({
 
   // Push job into queue. The worker re-reads domainId/mailboxId from the log
   // via email_logs but we include in data for fast path.
+  // Attachments are passed as metadata only (filename + contentType + base64
+  // content). The worker converts them to Nodemailer attachment objects.
   const job = await addEmailJob({
     emailLogId: emailLog.id,
     userId,
@@ -288,6 +291,7 @@ const sendEmail = async ({
     subject,
     text: text || null,
     html: html || null,
+    attachments: attachments || null,
   });
 
   return { emailLog, jobId: job.id };

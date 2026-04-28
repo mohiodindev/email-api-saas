@@ -8,7 +8,7 @@ const { success, created } = require('../utils/response');
 
 const sendEmail = async (req, res, next) => {
   try {
-    const { from, to, subject, text, html, mailboxId } = req.body;
+    const { from, to, subject, text, html, mailboxId, attachments } = req.body;
     const { userId, domainId, domainName, id: apiKeyId } = req.apiKey;
 
     const result = await emailService.sendEmail({
@@ -22,6 +22,7 @@ const sendEmail = async (req, res, next) => {
       subject,
       text,
       html,
+      attachments: attachments || null,
     });
 
     return created(res, {
@@ -43,7 +44,7 @@ const sendEmail = async (req, res, next) => {
  */
 const sendFromMailbox = async (req, res, next) => {
   try {
-    const { to, subject, text, html } = req.body;
+    const { to, subject, text, html, attachments } = req.body;
     const mailboxId = req.params.id;
 
     const result = await emailService.sendEmail({
@@ -54,6 +55,7 @@ const sendFromMailbox = async (req, res, next) => {
       subject,
       text,
       html,
+      attachments: attachments || null,
     });
 
     return created(res, {
