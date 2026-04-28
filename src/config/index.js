@@ -113,6 +113,44 @@ const config = {
       parseInt(process.env.S3_MAX_ATTACHMENT_BYTES, 10) || 25 * 1024 * 1024,
   },
 
+  tracking: {
+    enabled: process.env.TRACKING_ENABLED !== 'false',
+    baseUrl: process.env.TRACKING_BASE_URL || process.env.APP_BASE_URL || 'http://localhost:3000',
+  },
+
+  lmtp: {
+    host: process.env.LMTP_HOST || '127.0.0.1',
+    port: parseInt(process.env.LMTP_PORT, 10) || 0,
+    socketPath: process.env.LMTP_SOCKET_PATH || '/var/run/email-api/lmtp.sock',
+    maxSize: parseInt(process.env.LMTP_MAX_SIZE, 10) || 35 * 1024 * 1024,
+    dbTimeoutMs: parseInt(process.env.LMTP_DB_TIMEOUT_MS, 10) || 2000,
+  },
+
+  workers: {
+    standalone: process.env.WORKER_STANDALONE === 'true',
+    mailboxRatePerMinute: parseInt(process.env.MAILBOX_RATE_PER_MINUTE, 10) || 60,
+  },
+
+  frontendUrl: process.env.FRONTEND_URL || process.env.APP_BASE_URL || 'http://localhost:3000',
+
+  webhook: {
+    secret: process.env.WEBHOOK_SECRET || '',
+    timeoutMs: parseInt(process.env.WEBHOOK_TIMEOUT_MS, 10) || 10000,
+    maxAttempts: parseInt(process.env.WEBHOOK_MAX_ATTEMPTS, 10) || 8,
+  },
+
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY || '',
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+  },
+
+  attachments: {
+    // Max total attachment size per email (bytes). Default 25 MB.
+    maxTotalSize: parseInt(process.env.ATTACHMENT_MAX_TOTAL_SIZE, 10) || 25 * 1024 * 1024,
+    // Max individual file count per email.
+    maxCount: parseInt(process.env.ATTACHMENT_MAX_COUNT, 10) || 10,
+  },
+
   log: {
     level: process.env.LOG_LEVEL || 'info',
   },
