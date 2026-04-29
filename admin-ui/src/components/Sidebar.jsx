@@ -7,6 +7,15 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleIcon from '@mui/icons-material/People';
 import EmailIcon from '@mui/icons-material/Email';
 import BlockIcon from '@mui/icons-material/Block';
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
+import BusinessIcon from '@mui/icons-material/Business';
+import PaymentIcon from '@mui/icons-material/Payment';
+import MailIcon from '@mui/icons-material/Mail';
+import CloudIcon from '@mui/icons-material/Cloud';
+import DnsIcon from '@mui/icons-material/Dns';
+import VpnKeyIcon from '@mui/icons-material/VpnKey';
+import ListAltIcon from '@mui/icons-material/ListAlt';
+import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -17,6 +26,15 @@ const menuItems = [
   { label: 'Users', icon: <PeopleIcon />, path: '/users' },
   { label: 'Emails', icon: <EmailIcon />, path: '/emails' },
   { label: 'Suppressions', icon: <BlockIcon />, path: '/suppressions' },
+  { label: 'Bounces', icon: <ErrorOutlineOutlinedIcon />, path: '/bounces' },
+  { label: 'Organizations', icon: <BusinessIcon />, path: '/organizations' },
+  { label: 'Billing', icon: <PaymentIcon />, path: '/billing' },
+  { label: 'Mailboxes', icon: <MailIcon />, path: '/mailboxes' },
+  { label: 'Providers', icon: <CloudIcon />, path: '/providers' },
+  { label: 'Domains', icon: <DnsIcon />, path: '/domains' },
+  { label: 'API Keys', icon: <VpnKeyIcon />, path: '/api-keys' },
+  { label: 'Plans', icon: <ListAltIcon />, path: '/plans' },
+  { label: 'System', icon: <SettingsIcon />, path: '/system' },
 ];
 
 export default function Sidebar({ mobileOpen, onClose }) {
